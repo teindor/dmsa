@@ -68,7 +68,10 @@
 #' @param method Pooling method for \code{dmsa_test()}.
 #' @param correction \code{"maxT"} (default; keeps the information advantage of
 #'   a unit with many concordant probes) or \code{"minP"}.
-#' @param seed Optional integer.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @param weighting Character. Probe weighting engine within a unit: \code{"combined"} (default) fuses the flat and reliability statistics on one shared permutation stream, \code{"flat"} weights every usable aligned probe equally, \code{"reliability"} weights each probe by its item-rest correlation with the rest of its unit. Weights are computed from methylation alone, so the permutation null is unaffected.
 #' @param w_floor Numeric. Lower bound applied to reliability weights before normalisation, so a single poorly behaved probe cannot be driven to zero influence. Ignored when \code{weighting = "flat"}.
 #' @param ri_group Optional grouping factor for a one-way random intercept,
@@ -102,8 +105,8 @@
 #'   share of permutation draws in which BH, run at the level needed to name
 #'   this unit, would have named something in a family without signal
 #'   (\code{attr(., "unit_null_qmin")} holds each draw's smallest BH-adjusted
-#'   p). Naming at \code{q_unit_dep <= fdr} is the package's naming rule
-#'   (PI ruling 2026-10-15); it fires in a fraction \code{fdr} of null
+#'   p). Naming at \code{q_unit_dep <= fdr} is the package's naming rule;
+#'   it fires in a fraction \code{fdr} of null
 #'   families under the family's measured lens and unit dependence.
 #'   References: Benjamini & Hochberg (1995); Yekutieli & Benjamini (1999).
 #'   \code{attr(., "probe_fits")} is the per-probe fit the lenses were built
@@ -141,7 +144,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   M <- as.matrix(M); data <- as.data.frame(data)
@@ -175,7 +178,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
   if (length(units) != ncol(M) || nrow(al) != ncol(M))
     stop("units, alignment and M must describe the same probes in order",
          call. = FALSE)
-  ## E9: same positional-join guard as dmsa_scores()
+  ## same positional-join guard as dmsa_scores()
   if (!is.null(al$probe)) {
     .ord <- .dmsa_align_order(colnames(M), al$probe)
     if (is.numeric(.ord)) al <- al[.ord, , drop = FALSE]
@@ -295,10 +298,8 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
   ## width-advantage note inside fuse()); combined -> the MEAN of the two
   ## engines' null-standardised statistics - a valid statistic with its own
   ## permutation null, so maxT over units is an exact joint-null FWER.
-  ## (The manuscript's equation 5 second line describes an earlier rank-p
-  ## ACAT fusion; it was replaced because rank granularity 1/(B+1) floors
-  ## the family-wise p at ~family/(B+1) - see the note below. MS text to be
-  ## updated by the PI.)
+  ## (An earlier rank-p ACAT fusion was replaced because rank granularity
+  ## 1/(B+1) floors the family-wise p at ~family/(B+1) - see the note below.)
   ## ---- continuous common scale ------------------------------------------
   ## Each lens/engine statistic is standardised by ITS OWN permutation null
   ## (robust centre/scale). This is continuous, so - unlike a rank-p scale,
@@ -342,7 +343,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
   padj <- function(obs, nul) {
     p <- (1 + colSums(sweep(nul, 2, obs, ">="), na.rm = TRUE)) /
       (colSums(is.finite(nul)) + 1)
-    ## `bst` is this lens's SECOND-LEVEL ingredient (PI-approved 2026-08-29):
+    ## `bst` is this lens's SECOND-LEVEL ingredient:
     ## for each permutation draw, the family-best adjusted p that draw would
     ## have received - i.e. the same min-over-units transform the observed
     ## data gets. (For both corrections the family minimum of the step-down
@@ -362,7 +363,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
       if (nf) bst <- (1 + nf -
                         findInterval(mx, smx, left.open = TRUE)) / (nf + 1)
     } else {
-      ## E10 (PI-approved): observed p above uses the (1+count)/(B+1)
+      ## observed p above uses the (1+count)/(B+1)
       ## convention; the null p's compared against it must use the SAME
       ## convention, with the denominator counting only finite draws (frank
       ## used to divide by the full B even when a column carried NAs, which
@@ -384,7 +385,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
   }
   PA <- padj(A_obs, A_n); PB <- padj(B_obs, B_n); PC <- padj(C_obs, C_n)
   ## ---- second-level Westfall-Young minP over the three lenses ------------
-  ## (PI-approved 2026-08-29.) The any-lens naming rule takes the MIN over
+  ##  The any-lens naming rule takes the MIN over
   ## the three per-lens family-adjusted p's; this calibrates that minimum
   ## exactly, from the same permutation stream: Mb[b] = the smallest adjusted
   ## p that null draw b earns anywhere in the family under any lens.
@@ -409,7 +410,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
   ## per-lens adjusted p-values above correct across units only, so taking
   ## their minimum is NOT family-wise controlled (it inflates roughly
   ## threefold); p_unit_adj is the rule to use for naming a unit.
-  ## E3 fix (2026-08-29, PI-approved): the cross-lens max needs the three
+  ## Fix: the cross-lens max needs the three
   ## lenses on ONE scale. The combined engine's lens statistics are already
   ## null-standardised; the single-engine statistics are raw and
   ## incomparable (|z|- and |t|-like tails ~3+ against a variance-ratio near
@@ -431,7 +432,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
     0.5 - atan(mean(tan((0.5 - q) * pi))) / pi }
   omni <- vapply(seq_along(ug), function(k)
     acat1(c(PA$p[k], PB$p[k], PC$p[k])), numeric(1))
-  ## ---- family-corrected omnibus (PI-approved 2026-08-29) -----------------
+  ## ---- family-corrected omnibus -----------------
   ## The ACAT omnibus already absorbs the cross-LENS multiplicity (Liu & Xie
   ## 2020: valid combination under arbitrary dependence); this corrects it
   ## across the FAMILY too, by permutation minP on the same stream: each
@@ -503,7 +504,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
       out[[pc]][unt] <- NA_real_
     out$n_lenses_05[unt] <- NA_integer_
   }
-  ## ---- the naming statistic (PI ruling 2026-10-15) -----------------------
+  ## ---- the naming statistic -----------------------
   ## Benjamini-Hochberg on the unit p within this level-local family, with
   ## the level calibrated to the family's OWN dependence. q_unit is ordinary
   ## BH. q_unit_dep is the share of permutation draws in which BH, run at
@@ -514,7 +515,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
   ## therefore fires in a fraction fdr of null families whatever the
   ## correlation structure; FDR <= fdr when some units carry signal was
   ## verified by simulation on the real 12-gene oxytocin geometry
-  ## (ERRCTL_DECISION_v2.md). Untestable units stay NA.
+  ## . Untestable units stay NA.
   QD <- .q_unit_dep(out$p_unit, Unul)
   out$q_unit <- QD$q
   out$q_unit_dep <- QD$q_dep
@@ -528,7 +529,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
   attr(out, "union_null_min") <- Mb
   attr(out, "omnibus_null_min") <- Mo_
   attr(out, "unit_null_qmin") <- QD$qmin
-  ## spec 52: the per-probe fit the lenses were built from - b and se of
+  ## the per-probe fit the lenses were built from - b and se of
   ## each (standardised, covariate-adjusted, random-intercept-transformed
   ## when one was declared) probe on the tested term. The report's locus
   ## panel draws THESE, so the figure and the test share one estimator.

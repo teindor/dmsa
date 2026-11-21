@@ -53,7 +53,10 @@ dmsa_power_surface(
 
 \item{reps}{replicates.}
 
-\item{seed}{random seed.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 
 \item{mode, B}{\code{"perm"} (default) runs the Freedman-Lane contrast test
 with \code{B} permutations; the HC contrast statistic against a normal

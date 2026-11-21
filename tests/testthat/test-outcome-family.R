@@ -1,4 +1,4 @@
-## Spec 50: the outcome family belongs to the OUTCOME, not to the frame.
+## the outcome family belongs to the OUTCOME, not to the frame.
 
 .otf_fixture <- function(n = 60, k = 3) {
   mp <- utils::read.csv(system.file("extdata", "coverage_v4_full.csv",
@@ -130,7 +130,7 @@ test_that("the printer shows the family beside each outcome", {
   expect_match(out, "depressed \\[logistic\\]")
 })
 
-## ---- binary labels + storage types (PI, 2026-08-29) -----------------------
+## ---- binary labels + storage types -----------------------
 ## "taking pills [1] was associated ... relative to not taking pills [0]":
 ## outcome_levels accepts a named list (per-outcome labels), binary detection
 ## works for factor/character/logical storage, and the direction sentence
@@ -230,7 +230,7 @@ test_that("predictor_levels mirrors outcome_levels in the user's vocabulary", {
                "outcome_levels")
 })
 
-## ---- label spellings + value-matched level labels (PI, 2026-08-29) --------
+## ---- label spellings + value-matched level labels --------
 ## predictor_labels names the `predictors = ` column (it used to silently
 ## label the covariates - the PI's own call errored with "1 label(s) for 6
 ## column(s)"); covariate_labels is the covariates' own argument; named
@@ -324,7 +324,7 @@ test_that("a column given as covariate AND moderator is flagged and deduped", {
     "both as a covariate and as a moderator")
   expect_false("sex" %in% f$covariates)
   expect_true(any(grepl("covariate AND moderator", f$corrections$issue)))
-  ## moderation = FALSE (the PI's actual call): live warning that NO
+  ## moderation = FALSE: live warning that NO
   ## moderation runs and sex stays a plain covariate
   expect_message(
     f2 <- dmsa_frame(fx$d, map = fx$map, predictors = "pills",

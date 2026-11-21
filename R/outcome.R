@@ -50,7 +50,10 @@
 #'   (families, repeated measures).
 #' @param center Center the moderator (default TRUE).
 #' @param B Permutations. 0 skips them and returns model-based inference only.
-#' @param seed Optional integer.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @return An object of class \code{dmsa_outcome}.
 #' @details
 #' \strong{Direction.} A binary, count or ordinal outcome yields ONE coefficient
@@ -81,7 +84,7 @@ dmsa_outcome <- function(data, outcome, score, family = c("gaussian", "binomial"
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   data <- as.data.frame(data)
@@ -197,7 +200,7 @@ dmsa_outcome <- function(data, outcome, score, family = c("gaussian", "binomial"
   ## ---- permutation on the predictor side ----------------------------------
   p_perm <- NA_real_; null_stat <- numeric(0)
   if (B > 0) {
-    ## E10b (2026-08-29, PI-approved): FULL Freedman-Lane geometry. The
+    ## FULL Freedman-Lane geometry. The
     ## tested term is residualised on every non-tested regressor of the
     ## fitted model - for the moderated test that means S and W as well as
     ## the covariates, not the covariates alone. Otherwise the observed

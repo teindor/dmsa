@@ -1,5 +1,5 @@
 ## ===========================================================================
-## CpG -> GENE MAPPING  (spec sections 1, 6-11, 20, 25)
+## CpG -> GENE MAPPING
 ##
 ## THE INVARIANT THIS FILE EXISTS TO ENFORCE
 ##
@@ -13,25 +13,24 @@
 ## which genes that CpG supports and in which direction - separately for every
 ## CpG x gene pair. The selected genes are a FILTER over that discovery, never
 ## a requirement and never an expander: a direction resource may not add a
-## biological gene the user did not select (spec 25).
+## biological gene the user did not select.
 ##
 ## ONE CpG MAPS TO MANY GENES. That is the biology, not a duplicate to clean
 ## up: cg25140571 supports CAV3, HSA-MIR-548BA, OXTR and TRIM66, and only the
 ## OXTR pair carries a usable direction. Deduplicating by cpg_id or by data
 ## column destroys exactly the co-effects the analysis is built on, so the
-## uniqueness key here is the PAIR, never the CpG (spec 11, 18).
+## uniqueness key here is the PAIR, never the CpG.
 ##
 ## Co-effects (one CpG -> many genes) and technical replicates (many probe
 ## designs -> one CpG) are DIFFERENT problems and are never solved by one
-## duplicated() call (spec 20).
+## duplicated() call.
 ## ===========================================================================
 
 ## Canonical CpG id from a user's measurement column.
 ## EPIC v2 columns arrive as cg########_<design>_<time>_<GENE>, e.g.
 ## "cg00645497_BC21_T1_CD38". The CpG is the leading cg id; the trailing gene
 ## is INPUT PROVENANCE only - it never restricts the CpG to that gene, because
-## cpgdirection's augment mode can legitimately return further targets
-## (spec 10).
+## cpgdirection's augment mode can legitimately return further targets.
 .map_canon_cpg <- function(x) sub("^(cg[0-9]+).*$", "\\1", as.character(x))
 
 .map_input_gene <- function(x) {
@@ -40,7 +39,7 @@
   ifelse(g == x, NA_character_, g)
 }
 
-## Is this measurement a methylation SITE? PI ruling: DMSA analyses cg probes
+## Is this measurement a methylation SITE? DMSA analyses cg probes
 ## only. EPIC v2 also ships variant probes (nv-GRCh38-chr19-...-A-C_TC11_T1_GNA11,
 ## and rs/ch designs); they are not methylation sites and are excluded BY RULE,
 ## with a reported count - never silently.
@@ -58,7 +57,7 @@
 ##   n_designs       how many columns measure this same CpG
 ## and carries, as attributes, what was dropped and why.
 ##
-## replicate_policy (spec 20):
+## replicate_policy:
 ##   "collapse_site"    [default] several probe designs of ONE CpG are one
 ##                      measurement; the replicates are averaged before
 ##                      analysis, because they are repeated reads of the same
@@ -108,7 +107,7 @@
   m
 }
 
-## The cpgdirection adapter (spec 6, 7).
+## The cpgdirection adapter.
 ##
 ## `pairs` is the INJECTION SEAM. Production passes NULL and the real
 ## cpgdirection::cpg_gene_pairs() is resolved at call time; tests pass a
@@ -116,16 +115,19 @@
 ## is not installed - the alternative, skip_if_not_installed(), would hide the
 ## core of the package from its own build report.
 ##
-## Resolution is by name rather than `::` on purpose: cpgdirection ships from
-## GitHub/Zenodo, and Bioconductor forbids declaring a dependency its build
-## system cannot install.
+## TEMPORARY: resolution is by name rather than `::` only while cpgdirection
+## is under Bioconductor review (BiocContributions#174); a dependency that is
+## not yet installable from Bioconductor cannot be declared.
 ##
 ## THE SWITCH, when cpgdirection is accepted into Bioconductor:
 ##   1. DESCRIPTION:  Imports: ..., cpgdirection
-##   2. NAMESPACE:    importFrom(cpgdirection, cpg_gene_pairs)
-##   3. here:         replace the .cpgd("cpg_gene_pairs") lookup and its
-##                    is.null() guard with a direct cpg_gene_pairs(...) call.
-## Nothing else in DMSA changes, because nothing else calls cpgdirection.
+##   2. NAMESPACE:    importFrom(cpgdirection, cpg_gene_pairs,
+##                    cpgd_cpg_positions, cpg_brain_bridge)
+##   3. R/:           replace every .cpgd("...") lookup and its is.null()
+##                    guard with a direct call, delete .cpgd(), and replace
+##                    the GitHub install hints with BiocManager::install().
+##   4. tests:        call cpgdirection directly instead of through
+##                    getExportedValue(), so they run on the builders.
 ##
 ## DMSA depends on cpgdirection, NOT on cpgdirectionData. The planned layout is
 ##   cpgdirectionData  ExperimentHub package holding the large layers
@@ -155,7 +157,7 @@
     ## cpgdirection announces its QC exclusion count over the WHOLE submitted
     ## file. dmsa_frame() reports the same fact scoped to the analysed
     ## systems (a file-wide count beside a two-system frame reads as the
-    ## frame's own loss - PI, 2026-08-29), so the file-scope line is muffled
+    ## frame's own loss), so the file-scope line is muffled
     ## here and the frame prints the reconciled, scoped note instead.
     pairs <- withCallingHandlers(
       fn(cpgs = cpgs, genes = selected_genes, gene_mode = "filter",
@@ -176,7 +178,7 @@
          "pair with at least: ", paste(req, collapse = ", "), call. = FALSE)
   for (v in c("cpg_id", "target_gene")) pairs[[v]] <- as.character(pairs[[v]])
 
-  ## spec 25: the selection is authoritative. gene_mode = "filter" should have
+  ## the selection is authoritative. gene_mode = "filter" should have
   ## done this already, but a mapping resource must never be able to enlarge
   ## the biological question, so the intersection is enforced here too and what
   ## it removed is recorded rather than dropped in silence.
@@ -198,7 +200,7 @@
     cpgs_outside <- union(cpgs_outside,
                           setdiff(cpgs, c(.surv, .attr_unm, .attr_qcx)))
 
-  ## merge pairs back onto the PHYSICAL measurements (spec 9): several designs
+  ## merge pairs back onto the PHYSICAL measurements: several designs
   ## may share one canonical CpG, and one CpG may support several genes, so
   ## this join is deliberately many-to-many.
   out <- merge(measurements[, setdiff(names(measurements), "replicates"),
@@ -229,7 +231,7 @@
   for (at in c("qc_excluded_cpgs", "unmapped_cpgs", "source_counts",
                "tissue", "gene_mode", "probe_qc", "qc_excluded_pairs"))
     if (!is.null(attr(pairs, at))) attr(out, at) <- attr(pairs, at)
-  ## WHERE the QC-excluded CpGs would have mapped (PI, 2026-08-29): under
+  ## WHERE the QC-excluded CpGs would have mapped: under
   ## probe_qc = "exclude" a masked CpG returns no row, so the frame cannot
   ## say how many of the excluded CpGs even belonged to the systems being
   ## analysed - the count reads as the frame's own loss when it is mostly
@@ -305,7 +307,7 @@
 }
 
 ## ---------------------------------------------------------------------------
-## Spec 1: the runtime that dmsa_frame() calls when direction comes from
+## the runtime that dmsa_frame() calls when direction comes from
 ## CpG x gene PAIRS (cpgdirection, or an injected pair table) rather than from
 ## the bundled per-column snapshot.
 ##
@@ -317,7 +319,7 @@
 ##
 ## p_plus is resolved by dmsa_align()'s OWN documented rule, by handing it
 ## the raw pair columns once - not by re-implementing it here: best_accuracy
-## when cpg_gene_pairs() returns it (cpgdirection's November 2026 builds, E17), otherwise the
+## when cpg_gene_pairs() returns it, otherwise the
 ## ladder p_plus -> probability_plus1 -> best_confidence -> smr-tier
 ## midpoints -> unusable.
 .frame_pairs_runtime <- function(available_columns, reference,
@@ -394,7 +396,7 @@
                "n_targets_selected"))
     if (cn %in% names(u)) mp[[cn]] <- u[[cn]]
 
-  ## spec 13/14: pair-level meaning of full / confidence. "full" is every
+  ## pair-level meaning of full / confidence. "full" is every
   ## usable pair. "confidence" is the strict subset whose direction rests on
   ## the top of the evidence ladder: tier M (measured in the target tissue)
   ## or S1 (top SMR). It is a SENSITIVITY analysis - it never redefines
@@ -408,7 +410,7 @@
 }
 
 ## ---------------------------------------------------------------------------
-## CpG-set selection by NAME PATTERN (PI request, 2026-08-29): one methylation
+## CpG-set selection by NAME PATTERN: one methylation
 ## file often carries several biological groups in its column names - in
 ## Alpha's child file, "_maternal" and "_paternal" mark the parents' probes
 ## and the child's carry no group tag. Which group a question is about is a

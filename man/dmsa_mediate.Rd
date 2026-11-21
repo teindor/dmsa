@@ -149,17 +149,20 @@ conditional indirect effects are reported.}
 \item{beta_input}{\code{TRUE} when \code{methylation} holds betas
 (converted to M-values internally).}
 
-\item{seed}{Optional integer; the caller's RNG state is restored.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 
 \item{pivot}{Studentisation of the Freedman-Lane statistic:
-\code{"hc"} (default since 0.99.13, engine ruling E15) is the
+\code{"hc"} is the
 heteroscedasticity-consistent errors-in-variables sandwich - the
 estimating-equation sandwich of the corrected estimator with the meat
 recomputed per permutation (DiCiccio & Romano 2017; Buonaccorsi 2010);
-\code{"homoscedastic"} is the E14 sandwich of 0.99.11-0.99.12 and
+\code{"homoscedastic"} is the sandwich of 0.99.11-0.99.12 and
 reproduces those results exactly. Under a heteroscedastic mediator
-disturbance the E14 interaction test ran at .09-.10; the HC pivot holds
-.05 at no cost under homoscedasticity (GATE_REPORT_hc).}
+disturbance its interaction test ran at .09-.10; the HC pivot holds
+.05 at no cost under homoscedasticity.}
 
 \item{strata}{Optional column in \code{data}: permutation stratum. With
 \code{block}, equal-size blocks exchange only within a stratum (each

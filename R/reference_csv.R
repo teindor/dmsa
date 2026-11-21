@@ -203,7 +203,7 @@ dmsa_reference_csv <- function(path, name = NULL, version = NA_character_,
   ref <- dmsa_reference(systems, polarity, anchors, anchor_method = amethod,
                         name = if (is.null(name)) basename(path) else name,
                         version = version, notes = notes)
-  if (!quiet) print(ref)
+  if (!quiet) message(paste(utils::capture.output(ref), collapse = "\n"))
   ref
 }
 

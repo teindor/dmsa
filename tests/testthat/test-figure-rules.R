@@ -86,7 +86,7 @@ test_that("overview: an empty result set writes nothing and returns NULL", {
   expect_length(list.files(dirname(base)), 0L)
 })
 
-## ---- gene-significant / probe-silent locus panels (PI, 2026-08-29) --------
+## ---- gene-significant / probe-silent locus panels --------
 ## Gene-level significance can only come from the probes, pooled; when no
 ## probe clears alpha on its own the locus panel must still be drawn, with
 ## the probes greyed and the pooling stated - not left for the reader to
@@ -140,13 +140,13 @@ test_that("the report's locus panel is drawn even when every probe is grey", {
   r <- suppressMessages(.rp_fig_locus(fr, "y", "s1", "FAKE1", TRUE, fp))
   expect_identical(as.character(r), fp)
   expect_true(file.exists(paste0(fp, ".png")))
-  ## spec 52: with no engine fit handed over, the panel says it fell back
+  ## with no engine fit handed over, the panel says it fell back
   rows <- attr(r, "probe_rows")
   expect_equal(nrow(rows), 3L)
   expect_true(all(rows$estimator == "ols_fallback"))
 })
 
-## ---- a NAMED gene always gets its locus panel (PI, 2026-08-29) -------------
+## ---- a NAMED gene always gets its locus panel -------------
 ## "if a gene is named, its plot must be printed": the report draws a locus
 ## panel for every any-lens-named gene, falling back to the bare panel when
 ## the full one fails, and summary.md points to each panel by file name.
@@ -188,7 +188,7 @@ test_that("every named gene's locus panel is written and named in summary.md", {
   expect_true(any(grepl("named at FDR", sm)))
   expect_true(any(grepl("joint union adj", sm)))
   expect_true(any(grepl("Pre-registered any-lens rule", sm)))
-  ## the badge tier (PI ruling 2026-08-29): exact_confirmed rides the units
+  ## the badge tier: exact_confirmed rides the units
   ## table, implies selected, and the run's measured FWER is stated
   u <- r$results
   expect_true(all(c("p_union_exact", "exact_confirmed", "p_omnibus_adj",

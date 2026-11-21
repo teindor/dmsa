@@ -166,7 +166,7 @@ test_that("the units table carries per-lens survivor flags and p_unit", {
   expect_true(all(c("selected_coherence", "selected_composite",
                     "selected_diffuse", "n_lenses_hit", "any_lens_hit",
                     "p_unit_adj") %in% names(u)))
-  ## RE-RULED 2026-10-15 (supersedes E2): naming is the dependence-calibrated
+  ## RE-RULED 2026-10-15: naming is the dependence-calibrated
   ## BH q on p_unit at fdr; the pre-registered any-lens rule is kept beside
   ## it as prereg_any_lens (= any_lens_hit), with its realized FWER disclosed.
   expect_identical(u$selected, is.finite(u$q_unit_dep) &

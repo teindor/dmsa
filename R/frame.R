@@ -200,7 +200,7 @@
 ## actually varies inside the finest permutation block. Testing only "binary +
 ## has blocks" would misclassify sex in the parent build, where a family block
 ## (cID) legitimately contains both parents.
-## Spec 50: resolve `outcome_type` into one declared family per outcome.
+## resolve `outcome_type` into one declared family per outcome.
 ## Accepts a single value (applies to every outcome) or a vector naming every
 ## outcome. Unnamed multi-element input is refused: positional matching of
 ## families to outcomes is exactly the kind of silent mis-pairing this fixes.
@@ -253,7 +253,7 @@
   ## contrast, and the report's direction sentence must say so for all of
   ## them (a factor-coded pills column used to fall through to "continuous"
   ## and produce "Higher pills_past_T1 was associated ..." for a 0/1
-  ## variable - PI, 2026-08-29)
+  ## variable)
   u <- if (is.numeric(v)) sort(unique(v[is.finite(v)])) else
     sort(unique(as.character(v[!is.na(v) & as.character(v) != ""])))
   if (length(u) != 2L) return(list(kind = "continuous", lo = NA, hi = NA))
@@ -289,7 +289,7 @@
 
 .frame_maps <- function(map = "alpha") {
   mp <- .frame_read_map(map)
-  ## E17 (2026-11-07): a map carrying cpgdirection's best_accuracy takes
+  ## a map carrying cpgdirection's best_accuracy takes
   ## P(d = +1) from it, ahead of any p_plus column - the same rule as
   ## dmsa_align(). The bundled maps carry p_plus only and are unchanged.
   acc_map <- "best_accuracy" %in% names(mp)
@@ -304,7 +304,7 @@
   if (length(miss))
     stop("map is missing column(s): ", paste(miss, collapse = ", "),
          call. = FALSE)
-  ## spec 11: NO dedup by column. One physical column mapping to several
+  ## NO dedup by column. One physical column mapping to several
   ## genes is the design (co-effects), not a duplicate; the bundled snapshot
   ## happens to be one row per column, so for it this changes nothing, but a
   ## user map may legitimately carry pairs.
@@ -553,10 +553,10 @@
 #'   whose rows must travel TOGETHER under permutation because they are not
 #'   independent - the participant id when a person contributes more than one
 #'   row, the couple id for partners, the family id for relatives. There is
-#'   NO default (PI ruling, 2026-09-02): if you declare none, every row is
+#'   NO default: if you declare none, every row is
 #'   permuted independently and \code{dmsa_frame()} says so and asks you to
 #'   confirm that is intended; a block column you DID name but that is absent
-#'   from \code{data} is a hard error (spec 43), because dropping it would
+#'   from \code{data} is a hard error, because dropping it would
 #'   silently change the null model. \code{covariates = "contract"} carries
 #'   the Alpha build's block structure and is adopted when you give none.
 #'   TWO factors and \code{dmsa_frame()} works out the structure itself and
@@ -667,8 +667,10 @@
 #'   calls (tier A or SMR S1); it is a strict subset of "full" and never
 #'   redefines system, module or gene membership.
 #' @param B,alpha,seed,correction inference settings (correction is applied
-#'   within level-local families only).
-#' @param fdr Level of the naming rule (PI ruling 2026-10-15): a unit is named
+#'   within level-local families only). \code{seed}: an integer makes the draws
+#'   reproducible and leaves the session's random-number state unchanged;
+#'   \code{NULL} draws from the session's stream and advances it.
+#' @param fdr Level of the naming rule: a unit is named
 #'   when its dependence-calibrated Benjamini-Hochberg q-value
 #'   (\code{q_unit_dep}, see \code{\link{dmsa_triangulate}}) is at or below
 #'   \code{fdr} within its level-local family. Default .10. \code{alpha}
@@ -679,9 +681,8 @@
 #'   a piped log unreadable, so it is off under \code{Rscript} and in tests.
 #' @param beep Sound a completion signal when \code{dmsa_report()} finishes.
 #'   \code{TRUE} uses \pkg{beepr} sound 8; a number picks another sound;
-#'   \code{FALSE} is silent. Defaults to \code{interactive()}, so a run never
-#'   makes noise during \code{R CMD check} or a testthat run. \pkg{beepr} is a
-#'   Suggests: without it this is silently a no-op.
+#'   \code{FALSE} (the default) is silent. \pkg{beepr} is a Suggests: without
+#'   it this is silently a no-op.
 #' @param gene_models Draw real exon/intron structure (with the TSS) under
 #'   the probes in each locus panel. The default \code{"auto"} fetches the
 #'   model from Ensembl for NAMED genes only - a handful of small requests,
@@ -757,7 +758,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                        w_floor = 1.5,
                        palette = "viridis", plots = TRUE, tables = TRUE,
                        summary = TRUE, gene_models = "auto",
-                       progress = interactive(), beep = interactive(),
+                       progress = interactive(), beep = FALSE,
                        plot_type = c("png", "pdf"),
                        table_type = c("html", "docx", "rtf"),
                        outdir = "dmsa_output", autofix = TRUE) {
@@ -770,7 +771,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   type <- match.arg(type)
   frame_role <- match.arg(frame_role); cpg_map <- match.arg(cpg_map)
 
-  ## ---- the phenotype columns: outcomes OR predictors (PI, 2026-08-29) -----
+  ## ---- the phenotype columns: outcomes OR predictors -----
   ## One question, two spellings. `outcomes` = the columns the methylation is
   ## tested against; `predictors` = the same columns when the question runs
   ## the other way (methylation is the outcome), and naming them that way IS
@@ -803,7 +804,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     frame_role <- "outcome"
   } else outcome <- if (!is.null(outcomes)) outcomes else .legacy
   ## level labels follow the SPELLING the user declared the variable with
-  ## (PI, 2026-08-29): someone who wrote `predictors = "pills_past_T1"`
+  ## someone who wrote `predictors = "pills_past_T1"`
   ## thinks of pills as a predictor and reaches for `predictor_levels`;
   ## `outcome_levels` is the same thing for `outcomes = `. One argument, in
   ## the user's own vocabulary - never both.
@@ -821,7 +822,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     outcome_levels <- predictor_levels
   }
   ## display-label spellings follow the same principle. `predictor_labels`
-  ## names the `predictors = ` column(s) - the PI's own call
+  ## names the `predictors = ` column(s) - a call such as
   ## (predictor_labels = "Used birth-control pills when met") is the
   ## intended use. Covariate display names have their own argument,
   ## `covariate_labels`. The old behaviour (predictor_labels silently
@@ -850,7 +851,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
          "frame - `predictors =`.", call. = FALSE)
   correction <- match.arg(correction); plot_type <- match.arg(plot_type)
   weighting <- match.arg(weighting)
-  ## spec 42 (PI ruling 2026-09-02): NO default exchangeability blocks. The
+  ## NO default exchangeability blocks. The
   ## user declares them with `blocks = ` when participants contribute more
   ## than one row; `random_effects = ` is kept as a deprecated alias of the
   ## same argument (it always named the blocks, not lme4 random effects).
@@ -874,7 +875,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   direction_source <- match.arg(direction_source)
   replicate_policy <- match.arg(replicate_policy)
 
-  ## ---- spec 21-24: analysis-LEVEL switches vs biological SELECTORS --------
+  ## ---- analysis-LEVEL switches vs biological SELECTORS --------
   ## `system` is a TRUE/FALSE switch (run the system level?); `systems` picks
   ## which biological systems to analyse. Passing a system NAME to the singular
   ## argument used to bind the switch, leave `systems = NULL` (= every system),
@@ -893,7 +894,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     if (!is.logical(value) || length(value) != 1L || is.na(value))
       stop("`", nm, "` must be a single TRUE or FALSE (it switches the ",
            toupper(nm), " analysis level on or off); got ",
-           if (length(value) != 1L) paste0("length ", length(value), " ")
+           if (length(value) != 1L) sprintf("length %d ", length(value))
            else "", class(value)[1],
            if (length(value) == 1L && is.na(value)) " NA" else "",
            ". No analysis was run.", call. = FALSE)
@@ -916,7 +917,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     .v <- get(.nm)
     if (!is.logical(.v) || length(.v) != 1L || is.na(.v))
       stop("`", .nm, "` must be a single TRUE or FALSE; got ",
-           if (length(.v) != 1L) paste0("length ", length(.v), " ") else "",
+           if (length(.v) != 1L) sprintf("length %d ", length(.v)) else "",
            class(.v)[1], ". No analysis was run.", call. = FALSE)
   }
 
@@ -952,7 +953,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   if (!isTRUE(moderation) && (nzchar(mod) || nzchar(mod2))) {
     ## say it LIVE, not only in the corrections table: a user who typed
     ## mod = "sex" meant to test a moderation and would otherwise discover
-    ## pages later that none was run (PI, 2026-08-29)
+    ## pages later that none was run
     message("dmsa_frame(): `mod = ` was given but moderation = FALSE - no ",
             "moderation is tested. Set moderation = TRUE to test it.")
     cor <- .frame_note(cor, "moderation",
@@ -993,7 +994,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     stop("outcome column(s) not in `data`: ", paste(miss, collapse = ", "),
          call. = FALSE)
 
-  ## ---- spec 50: THE OUTCOME FAMILY IS PER OUTCOME, NOT PER FRAME ----------
+  ## ---- THE OUTCOME FAMILY IS PER OUTCOME, NOT PER FRAME ----------
   ## `outcome` is a vector, `outcome_type` was a single scalar, and the binary
   ## autofix below overwrote that scalar. So analysing
   ##   outcome = c("epds_total", "depressed")
@@ -1003,7 +1004,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   outcome_type <- .frame_otypes(if (missing(outcome_type)) "gaussian"
                                 else outcome_type, outcome)
 
-  ## ---- spec 51: THE MODEL ORIENTATION IS DECLARED AND CONSISTENT ---------
+  ## ---- THE MODEL ORIENTATION IS DECLARED AND CONSISTENT ---------
   ## Three models can be fitted from one frame, and they do not all face the
   ## same way:
   ##   main DMSA path   methylation ~ outcome + covariates   (always)
@@ -1064,7 +1065,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
          call. = FALSE)
   }
 
-  ## ---- spec 46: SAMPLE ALIGNMENT ------------------------------------------
+  ## ---- SAMPLE ALIGNMENT ------------------------------------------
   ## A methylation matrix and a phenotype table are two separate objects. If
   ## their rows are not the same samples in the same order, every coefficient
   ## in the report is computed from mismatched people - and nothing about the
@@ -1136,7 +1137,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
         ## the METHYLATION side carries identifiers but no unique matching
         ## column was found in `data`. Recording "no identifiers on either
         ## side" here would be false, and positional alignment against a
-        ## matrix that HAS rownames is exactly the unverifiable state spec 46
+        ## matrix that HAS rownames is exactly the unverifiable state this check
         ## exists to prevent - so this stops rather than proceeding.
         stop("the methylation matrix has rownames, but no column of `data` ",
              "matches them",
@@ -1164,7 +1165,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   }
 
   ## ---- maps and coverage --------------------------------------------------
-  ## Spec 1/3: WHERE direction comes from is now explicit. "cpgdirection"
+  ## WHERE direction comes from is now explicit. "cpgdirection"
   ## builds the map from CpG x gene PAIRS (cpgdirection::cpg_gene_pairs),
   ## the biological reference supplying membership; "bundled" is the interim
   ## per-column Alpha snapshot; "auto" (default) uses cpgdirection when it is
@@ -1198,7 +1199,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
 
   pair_rt <- NULL
   if (.src == "cpgdirection") {
-    ## the biological reference (spec 3): membership is system > module > gene
+    ## the biological reference: membership is system > module > gene
     .ref <- if (inherits(reference, "dmsa_reference")) reference
             else if (identical(reference, "alpha")) alpha_reference()
             else stop("`reference` must be \"alpha\" or a dmsa_reference ",
@@ -1235,7 +1236,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     ## count mismatch. Both lists live on the ledger's attributes in full.
     ## the probe-QC note is deferred until AFTER the `systems =` subset: a
     ## file-wide exclusion count printed beside a two-system frame reads as
-    ## the frame's own loss (PI, 2026-08-29). See the scoped note below.
+    ## the frame's own loss. See the scoped note below.
     .orf <- attr(pair_rt$ledger, "cpgs_outside_reference")
     if (length(.orf))
       cor <- .frame_note(cor, "outside reference",
@@ -1267,7 +1268,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
 
   ## translate the map's column names to whichever build this data frame is,
   ## BEFORE the intersection that decides whether any probe was found at all
-  ## spec 47: a character `methylation` selects columns however MANY it names.
+  ## a character `methylation` selects columns however MANY it names.
   ## The old guard was length > 1, so methylation = "cg12345678" fell through
   ## to "use every column of `data`" - a single-probe request silently became
   ## a whole-panel analysis. Any non-NULL character selection is honoured.
@@ -1322,18 +1323,19 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                                  paste(cpgs_exclude, collapse = ", ")),
                        sprintf("%d of %d mapped column(s) kept", nrow(mp), .nb))
   }
-  if (!nrow(mp))
+  if (!nrow(mp)) {
+    .why <- if (is.null(pair_rt))
+      "check `methylation`/`data` column names against the map"
+    else paste0("no usable pair rests on tier M or S1 evidence here. ",
+                "cpg_map = 'full' analyses every usable pair; the pair ",
+                "ledger says what each pair's direction rests on.")
     stop("no mapped methylation columns found (cpg_map = '", cpg_map,
          "'); ",
          if (!is.null(cpgs_include) || !is.null(cpgs_exclude))
            "the cpgs_include/cpgs_exclude patterns removed every mapped column - check them first. Otherwise "
          else "",
-         if (is.null(pair_rt))
-           "check `methylation`/`data` column names against the map"
-         else paste0("no usable pair rests on tier M or S1 evidence here. ",
-                     "cpg_map = 'full' analyses every usable pair; the pair ",
-                     "ledger says what each pair's direction rests on."),
-         call. = FALSE)
+         .why, call. = FALSE)
+  }
   ## (untestable-gene tracking happens AFTER the systems subset below - a
   ## 1.1.0 bug counted untestable genes across ALL systems in the data)
 
@@ -1349,7 +1351,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   }
   mp <- mp[order(mp$system_id, mp$gene, mp$probe), , drop = FALSE]
 
-  ## probe-QC accounting, SCOPED TO THE FRAME (PI ruling, 2026-08-29): the
+  ## probe-QC accounting, SCOPED TO THE FRAME: the
   ## headline number is how many excluded CpGs would have mapped into the
   ## systems actually analysed; the whole-file count rides along as context.
   ## The mapping of the excluded CpGs comes from one extra flag-mode call
@@ -1423,7 +1425,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     ut <- setdiff(unique(raw$gene), unique(mp$gene))
     untestable <- unique(raw[raw$gene %in% ut, c("system_id", "system", "gene")])
   } else {
-    ## spec 15: on the pair path the REFERENCE defines membership, so an
+    ## on the pair path the REFERENCE defines membership, so an
     ## untestable gene is a reference gene of a chosen system with no usable
     ## pair here - whether unmeasured, abstained, or QC-excluded. The ledger
     ## carries the pair-by-pair reason; this table is the per-gene summary.
@@ -1501,7 +1503,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   ## spends 60 df on a nuisance factor that ctrlSV3/ctrlSV5 already partly
   ## absorb. Whether to pay that is a judgement the analyst has to be able to
   ## make and report, so chip = FALSE has to be sayable.
-  ## ---- random_effects: mixed-model-style routing (PI, 2026-08-29) ---------
+  ## ---- random_effects: mixed-model-style routing ---------
   ## Users state their random effects the way they think about them - as
   ## grouping factors, lme4-style. With TWO factors, dmsa_frame() works out
   ## the structure itself and routes each factor to the machinery that
@@ -1705,8 +1707,8 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                                 "from ", paste(outcome, collapse = "/"),
                                 " cannot adjust a model that tests it"))
     }
-    ## a column given BOTH as a covariate and as a moderator (PI, 2026-08-29:
-    ## "sex" in covariates AND mod = "sex") would enter the moderated model
+    ## a column given BOTH as a covariate and as a moderator ("sex" in
+    ## covariates AND mod = "sex") would enter the moderated model
     ## twice - once raw, once as the scaled moderator - a perfect
     ## collinearity the fit would resolve silently. Say it out loud, drop
     ## the covariate copy, and tell the user how to undo it.
@@ -1734,7 +1736,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   }
 
   ## ---- TEST DRIVE 1: numeric coercion with per-column loss ---------------
-  ## spec 45: CATEGORICAL COVARIATES MUST STAY CATEGORICAL. Blanket
+  ## CATEGORICAL COVARIATES MUST STAY CATEGORICAL. Blanket
   ## as.numeric(as.character(x)) had two failure modes, both silent:
   ##   - levels like "control"/"treated" became all-NA, so every row dropped;
   ##   - levels like "1"/"2"/"3" became 1,2,3 - a categorical adjusted as a
@@ -1793,14 +1795,14 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   }
 
   ## complete cases over model variables + blocks + methylation columns
-  ## spec 43: a REQUESTED exchangeability block may never silently disappear.
+  ## a REQUESTED exchangeability block may never silently disappear.
   ## Dropping it does not merely lose a covariate - it changes the NULL MODEL
   ## from within-block to unrestricted permutation, so every p-value afterwards
   ## answers a question the user did not ask. This is a hard error even under
   ## autofix, which is allowed to repair nuisances, never the null.
   blockv <- intersect(random_effects, names(data))
   if (!length(random_effects)) {
-    ## spec 42: say it, live, and ask whether it is intended
+    ## say it, live, and ask whether it is intended
     message("dmsa_frame(): no exchangeability blocks declared (blocks = NULL) - ",
             "the permutation null treats every row as independent. Make sure ",
             "this is intended: if any participant contributes more than one ",
@@ -1833,7 +1835,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   base <- data[cc, , drop = FALSE]
   if (nrow(base) < 30)
     stop("only ", nrow(base), " complete rows remain - too few", call. = FALSE)
-  ## spec 43 (second half): blocks that survive as singletons are not blocks.
+  ## blocks that survive as singletons are not blocks.
   ## An interaction such as cID x chip can leave every group of size 1, in which
   ## case within-block permutation has nothing to permute and silently degenerates
   ## to the identity - or, worse, to unrestricted permutation downstream.
@@ -1889,7 +1891,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     ## PAIR PATH. mp has one row per usable CpG x gene pair, several of which
     ## can share one physical measurement (co-effects) - and, under
     ## collapse_site, one measurement can average several replicate probe
-    ## designs of the same CpG (spec 20). Build one column per MEASUREMENT
+    ## designs of the same CpG. Build one column per MEASUREMENT
     ## first, then expand to one column per PAIR ROW, so everything
     ## downstream (missing-value policy, M-values, the per-system sets) works
     ## index-parallel with mp exactly as it always has.
@@ -1931,7 +1933,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     colnames(BE) <- mp$column
   } else BE <- as.matrix(base[, mp$column, drop = FALSE])
   mode(BE) <- "numeric"
-  ## ---- spec 48: MISSING METHYLATION NEEDS A DECLARED POLICY ---------------
+  ## ---- MISSING METHYLATION NEEDS A DECLARED POLICY ---------------
   ## Downstream, a probe carrying any non-finite value is dropped from its set.
   ## That is a defensible engine rule, but it must not be what happens by
   ## DEFAULT and out of sight: one missing value in one sample deletes a whole
@@ -2015,7 +2017,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
          "covariates belong to the same array as `methylation`.",
          call. = FALSE)
 
-  ## ---- spec 49: THE METHYLATION SCALE IS DECLARED, NOT GUESSED ------------
+  ## ---- THE METHYLATION SCALE IS DECLARED, NOT GUESSED ------------
   ## "auto" keeps the historical behaviour (values inside [0,1] are treated as
   ## beta). Declaring "beta" makes it checkable: values outside [0,1] are then
   ## an error rather than being clamped to the boundary and called beta.
@@ -2130,7 +2132,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     if (length(u) <= 1) stop("outcome '", oc, "' is constant", call. = FALSE)
     if (length(u) == 2 && outcome_type[[oc]] == "gaussian") {
       if (autofix) {
-        ## spec 50: the switch lands on THIS outcome's family, not on a scalar
+        ## the switch lands on THIS outcome's family, not on a scalar
         ## shared with every other outcome in the same frame.
         outcome_type[[oc]] <- "logistic"
         ## "switched to logistic" reads as though a logistic regression is
@@ -2212,8 +2214,8 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
              paste(sprintf("%s (%d)", shared_pairs$pair, shared_pairs$n_shared),
                    collapse = "; ")))
 
-  ## resolve level labels BY VALUE when the user names them (PI, 2026-08-29:
-  ## sex coded 1/2 with positional labels can silently flip in a human hand;
+  ## resolve level labels BY VALUE when the user names them (sex coded 1/2
+  ## with positional labels can silently flip in a human hand;
   ## c("1" = "Husband", "2" = "Wife") cannot). An unnamed pair keeps the
   ## documented positional rule: sorted level values, low then high.
   .lvl_resolve <- function(.ol, .col, .what) {
@@ -2257,7 +2259,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     ## "time = 0" / "time = 1", which is unambiguous but ugly.
     outcome_levels = if (is.null(outcome_levels)) NULL else
       if (is.list(outcome_levels)) {
-        ## named list form (PI, 2026-08-29): per-outcome level labels, so a
+        ## named list form: per-outcome level labels, so a
         ## multi-outcome frame can label each two-level outcome -
         ## list(pills_past_T1 = c("not taking pills", "taking pills"))
         if (is.null(names(outcome_levels)) ||
@@ -2288,8 +2290,8 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     ## which INSTALLATION built this frame: a frame object outlives package
     ## reinstalls inside a long R session, and stored fields (outcome_kind,
     ## labels, ...) then lag behind new fixes. dmsa_report() compares this
-    ## stamp with the running installation and says so (PI's pills battery
-    ## drew a stale linear display exactly this way, 2026-08-29).
+    ## stamp with the running installation and says so (a stale linear
+    ## display was once drawn exactly this way).
     built_stamp = tryCatch(
       utils::packageDescription("dmsa")[["Built"]] %||% NA_character_,
       error = function(e) NA_character_),
@@ -2304,13 +2306,13 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                gene = isTRUE(gene), probe = isTRUE(probe)),
     moderation = isTRUE(moderation), mod = mod, mod2 = mod2,
     type = type,
-    ## one family per outcome (spec 50). A single-outcome frame stores the bare
+    ## one family per outcome. A single-outcome frame stores the bare
     ## string it always stored, so nothing downstream has to special-case the
     ## ordinary run; multi-outcome frames store it named by outcome.
     outcome_type = if (length(outcome_type) == 1L) unname(outcome_type)
                    else outcome_type,
     frame_role = frame_role,
-    ## spec 51: what is actually fitted, per path, in words. The main path's
+    ## what is actually fitted, per path, in words. The main path's
     ## direction is fixed by the estimand; the others follow `frame_role`.
     model_orientation = .orient,
     cpg_map = cpg_map, B = as.integer(B), alpha = alpha, fdr = fdr, seed = seed,
@@ -2320,7 +2322,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     plot_type = plot_type, table_type = table_type, outdir = outdir,
     gene_models = gene_models, progress = progress, beep = beep,
     corrections = cor, map_conflicts = conflicts, untestable = untestable,
-    ## spec 1/15/17: how direction was resolved, and - on the pair path - the
+    ## how direction was resolved, and - on the pair path - the
     ## full CpG x gene pair ledger (every pair, used or not, with its reason)
     direction_source = .src, tissue = if (!is.null(pair_rt)) tissue else NULL,
     reference_name = if (!is.null(pair_rt)) {
@@ -2395,7 +2397,7 @@ print.dmsa_frame <- function(x, ...) {
       vapply(x$sets, `[[`, "", "system"), fam,
       vapply(x$sets, function(s) length(s$columns), integer(1))),
       collapse = "; "), "\n")
-  ## spec 50: with one family per outcome, print the outcome WITH its family
+  ## with one family per outcome, print the outcome WITH its family
   ## rather than one family for the whole frame.
   .ot <- x$outcome_type
   if (length(.ot) > 1L)
@@ -2415,7 +2417,7 @@ print.dmsa_frame <- function(x, ...) {
       if (x$moderation) sprintf("| moderation: frame x %s%s", x$mod,
         if (nzchar(x$mod2)) paste0(" x ", x$mod2) else "") else "",
       "\n")
-  ## spec 51: name the model each path fits, rather than leaving the reader to
+  ## name the model each path fits, rather than leaving the reader to
   ## infer it from `frame_role` - which governs only some of them.
   if (!is.null(x$model_orientation)) {
     .mo <- x$model_orientation
@@ -2430,7 +2432,7 @@ print.dmsa_frame <- function(x, ...) {
     cat("  sets:     ", x$selection$name, "\n", sep = "")
     .cas_evidence_banner(x$module_evidence, indent = "  ")
     .cas_polarity_banner(list(polarity = x$polarity_table), indent = "  ")
-    ## spec 40: unresolved polarity is said at the frame, per system
+    ## unresolved polarity is said at the frame, per system
     .pa <- tryCatch(.rp_polarity_audit(x), error = function(e) NULL)
     if (!is.null(.pa) && any(.pa$n_polarity_unresolved > 0)) {
       .u <- .pa[.pa$n_polarity_unresolved > 0, , drop = FALSE]

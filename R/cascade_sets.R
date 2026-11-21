@@ -192,7 +192,7 @@ dmsa_sets <- function(x = "alpha", audit = NULL, polarity = NULL,
   ## cascade, and for a user cascade whatever polarity columns it carries. A
   ## cascade with no polarity is usable - system scores then weight every gene
   ## +1 - but the print method says so rather than letting it pass unnoticed.
-  ## spec 41: POLARITY THE USER SUPPLIED IS NEVER SILENTLY DISCARDED.
+  ## POLARITY THE USER SUPPLIED IS NEVER SILENTLY DISCARDED.
   ## try()/inherits("try-error") -> NULL turned a malformed polarity table into
   ## no polarity at all, and a cascade with no polarity weights every gene +1 -
   ## so a typo in a w_g column became an unannounced all-activating system
@@ -207,10 +207,10 @@ dmsa_sets <- function(x = "alpha", audit = NULL, polarity = NULL,
            "every gene +1, which would silently make every system look purely ",
            "activating.\nFix the table, or pass polarity = NULL to declare ",
            "that you have none.\nNo cascade was built.", call. = FALSE))
-    ## E13 (2026-09-02): on the BUNDLED Alpha cascade a user table MERGES
+    ## on the BUNDLED Alpha cascade a user table MERGES
     ## with the bundled curation - user rows override gene for gene, the
     ## curation fills every gene the user did not name - exactly as
-    ## dmsa_align(polarity =) has done since E4. Replacing the whole table
+    ## dmsa_align(polarity =) does. Replacing the whole table
     ## silently left every unnamed gene without polarity, and the report
     ## then weighted those genes 0 at the system level with nothing said.
     ## A user cascade keeps the old meaning: the table IS its polarity.
@@ -230,9 +230,9 @@ dmsa_sets <- function(x = "alpha", audit = NULL, polarity = NULL,
         rownames(merged) <- NULL
         pol$polarity <- merged
         pol$name <- sprintf("%s + user overrides (%d gene(s))", bnd$name, nrow(usr))
-        message(sprintf(paste0("dmsa: polarity merged - %d gene(s) from your ",
-                               "table override the bundled Alpha curation, ",
-                               "%d filled from it."), nrow(usr), nrow(fill)))
+        message("dmsa: polarity merged - ", nrow(usr), " gene(s) from your ",
+                "table override the bundled Alpha curation, ", nrow(fill),
+                " filled from it.")
       }
     }
   } else if (isTRUE(is_alpha)) {
@@ -776,19 +776,20 @@ dmsa_sets_check <- function(x, verbose = TRUE) {
     cas <- .cas_read(x)
   } else cas <- as.data.frame(x, stringsAsFactors = FALSE)
 
-  res <- list(); fail <- character(); warn <- character()
+  chk <- new.env(parent = emptyenv())
+  chk$res <- list(); chk$fail <- character(); chk$warn <- character()
   add <- function(name, ok, detail = "", level = c("fail", "warn")) {
     level <- match.arg(level)
-    res[[name]] <<- list(ok = ok, detail = detail, level = level)
-    if (!ok) { if (level == "warn") warn <<- c(warn, name)
-               else fail <<- c(fail, name) }
+    chk$res[[name]] <- list(ok = ok, detail = detail, level = level)
+    if (!ok) { if (level == "warn") chk$warn <- c(chk$warn, name)
+               else chk$fail <- c(chk$fail, name) }
   }
   miss <- setdiff(.CAS_REQ, names(cas))
   add("required columns", !length(miss),
       if (length(miss)) paste("missing:", paste(miss, collapse = ", ")) else "")
   if (length(miss)) {
-    if (verbose) .cas_report(res, fail)
-    return(invisible(list(ok = FALSE, checks = res)))
+    if (verbose) .cas_report(chk$res, chk$fail)
+    return(invisible(list(ok = FALSE, checks = chk$res)))
   }
   for (v in intersect(c(.CAS_ID, "gene", "cpg"), names(cas)))
     cas[[v]] <- as.character(cas[[v]])
@@ -856,7 +857,7 @@ dmsa_sets_check <- function(x, verbose = TRUE) {
       cat(sprintf("cascade: %d rows | %d systems | %d modules | %d genes (biological)\n",
                   nrow(cas), length(unique(cas$system_id)),
                   length(unique(cas$module_id)), length(unique(cas$gene))))
-    .cas_report(res, fail, warn)
+    .cas_report(chk$res, chk$fail, chk$warn)
     if (shared)
       cat(sprintf("note: %d CpG(s) are annotated to more than one gene - allowed, "
                   , shared),
@@ -866,8 +867,8 @@ dmsa_sets_check <- function(x, verbose = TRUE) {
                          "(EPIC v2 replicates) - allowed, but the replicates ",
                          "are correlated measurements of one site\n"), rep_probes))
   }
-  invisible(list(ok = !length(fail), checks = res, shared_cpgs = shared,
-                 replicate_cpgs = rep_probes, warnings = warn))
+  invisible(list(ok = !length(chk$fail), checks = chk$res, shared_cpgs = shared,
+                 replicate_cpgs = rep_probes, warnings = chk$warn))
 }
 
 .cas_report <- function(res, fail, warn = character()) {

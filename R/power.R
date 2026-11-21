@@ -8,10 +8,10 @@
 ## the attenuated correlation. Two engines: closed forms (Fisher z on the
 ## attenuated partial correlation; instant) and simulation THROUGH the
 ## package's own estimator (.mm_core_v / .med_fl): mode "t" reads the
-## engine's HC errors-in-variables t (the E15 pivot) against a normal
+## engine's HC errors-in-variables t against a normal
 ## reference (seconds), mode "perm" runs the shipped Freedman-Lane test
-## (minutes). The E15 gate showed the two agree at the level and within a
-## few points of power. Engine untouched.
+## (minutes). In simulation the two agree at the level and within a few
+## points of power.
 ## ---------------------------------------------------------------------------
 
 #' Power and sample size for a single (partial) slope between error-prone scores
@@ -112,7 +112,10 @@ dmsa_n_slope <- function(r, power = 0.80, rel_x = 1, rel_y = 1, k = 0, alpha = 0
 #'   against a normal reference; \code{"perm"} runs the Freedman-Lane
 #'   permutation test with \code{B} permutations.
 #' @param alpha two-sided level.
-#' @param seed random seed.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @return a \code{dmsa_power} object: \code{$power} (a1, a3, b1, b3, IE, IMM),
 #'   \code{$estimates} (mean corrected estimates against the truth),
 #'   \code{$design}.
@@ -134,7 +137,7 @@ dmsa_power_modmed <- function(n, a1, a3 = 0, b1, b3 = 0, a2 = 0.2, c1 = 0.2, c2 
     error = function(e) rep(NA_real_, 11)), numeric(11)))
   colnames(R) <- c("a1", "a3", "b1", "b3", "IE", "IMM", "est_a1", "est_a3", "est_b1", "est_b3", "shrink")
   ok <- !is.na(R[, "IE"]) & (!moderator | !is.na(R[, "IMM"]))
-  pw <- colMeans(R[ok, 1:6, drop = FALSE], na.rm = TRUE)
+  pw <- colMeans(R[ok, seq_len(6), drop = FALSE], na.rm = TRUE)
   if (w_on == "b") pw[["a3"]] <- NA_real_; if (w_on == "a") pw[["b3"]] <- NA_real_
   if (!moderator) pw[c("a3", "b3", "IMM")] <- NA_real_
   est <- rbind(truth = c(a1 = a1, a3 = a3, b1 = b1, b3 = b3), mean_estimate = colMeans(R[ok, 7:10, drop = FALSE]))
@@ -252,7 +255,10 @@ dmsa_power_exposure <- function(n_couples, r0, r1, p1 = 0.5, rel = 0.7, alpha = 
 #' @param a4 latent curvature along the incongruence line.
 #' @param b1,b2 actor and partner linear effects.
 #' @param reps replicates.
-#' @param seed random seed.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @param mode,B \code{"perm"} (default) runs the Freedman-Lane contrast test
 #'   with \code{B} permutations; the HC contrast statistic against a normal
 #'   reference (\code{"t"}) is conservative for the corrected surface.
@@ -260,7 +266,7 @@ dmsa_power_exposure <- function(n_couples, r0, r1, p1 = 0.5, rel = 0.7, alpha = 
 dmsa_power_surface <- function(n, a4, r_couple = 0.1, rel = 0.7, b1 = 0.2, b2 = 0.1, reps = 500L, alpha = 0.05, seed = 2L,
                                mode = c("perm", "t"), B = 199L) {
   mode <- match.arg(mode)
-  if (is.null(seed)) withr::local_preserve_seed() else withr::local_seed(seed); b3 <- a4 / 4; b5 <- a4 / 4; b4 <- -a4 / 2      # a4 = b3 - b4 + b5
+  if (!is.null(seed)) withr::local_seed(seed); b3 <- a4 / 4; b5 <- a4 / 4; b4 <- -a4 / 2      # a4 = b3 - b4 + b5
   rej <- rep(NA, reps); ratio <- rep(NA_real_, reps); guard <- rep(NA, reps)
   xn <- c("act", "par", "act2", "actpar", "par2"); cv <- stats::setNames(c(0, 0, 1, -1, 1), xn)
   for (r in seq_len(reps)) {

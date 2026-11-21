@@ -55,9 +55,11 @@ Nothing returned here is a polarity. It is a proposal, and the
 \code{needs_review} column is \code{TRUE} for every row.
 }
 \examples{
+## the selection to draft polarity for (offline, from the bundled sets)
+sel <- dmsa_select(systems = "hpa")
+sel
 \donttest{
 ## Needs network access: each gene is one HTTP call to the chosen resources.
-sel <- dmsa_select(systems = "hpa")
 draft <- dmsa_polarity_fetch(sel, anchors = list("2" = c("CRH", "POMC")))
 utils::write.csv(draft, file.path(tempdir(), "polarity_draft.csv"),
                  row.names = FALSE)

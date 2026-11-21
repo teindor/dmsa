@@ -492,17 +492,21 @@ dmsa_gene_model <- function(gene, source = c("auto", "ensembl", "gff", "txdb",
 #' @export
 dmsa_gene_model_check <- function(gm, verbose = TRUE) {
   gm <- as.data.frame(gm, stringsAsFactors = FALSE)
-  res <- list(); fail <- character(); warn <- character()
+  chk <- new.env(parent = emptyenv())
+  chk$res <- list(); chk$fail <- character(); chk$warn <- character()
   add <- function(nm, ok, detail = "", level = "fail") {
-    res[[nm]] <<- list(ok = ok, detail = detail, level = level)
-    if (!ok) { if (level == "warn") warn <<- c(warn, nm) else fail <<- c(fail, nm) }
+    chk$res[[nm]] <- list(ok = ok, detail = detail, level = level)
+    if (!ok) {
+      if (level == "warn") chk$warn <- c(chk$warn, nm)
+      else chk$fail <- c(chk$fail, nm)
+    }
   }
   miss <- setdiff(.GM_COLS, names(gm))
   add("required columns", !length(miss),
       if (length(miss)) paste("missing:", paste(miss, collapse = ", ")) else "")
   if (length(miss)) {
-    if (verbose) .cas_report(res, fail, warn)
-    return(invisible(list(ok = FALSE, checks = res)))
+    if (verbose) .cas_report(chk$res, chk$fail, chk$warn)
+    return(invisible(list(ok = FALSE, checks = chk$res)))
   }
   add("has at least one feature", nrow(gm) > 0,
       if (nrow(gm)) paste(nrow(gm), "rows") else "empty model")
@@ -538,9 +542,9 @@ dmsa_gene_model_check <- function(gm, verbose = TRUE) {
     cat(sprintf("gene model: %s | %s | %d transcript(s) | %d feature(s) | %s\n",
                 gm$gene[1], gm$chr[1], length(unique(gm$transcript)), nrow(gm),
                 paste0(unique(gm$source), collapse = "/")))
-    .cas_report(res, fail, warn)
+    .cas_report(chk$res, chk$fail, chk$warn)
   }
-  invisible(list(ok = !length(fail), checks = res, warnings = warn))
+  invisible(list(ok = !length(chk$fail), checks = chk$res, warnings = chk$warn))
 }
 
 #' @export
@@ -589,9 +593,11 @@ print.dmsa_gene_model <- function(x, ...) {
 #' @return Invisibly, the list of tracks plotted.
 #' @seealso \code{\link{dmsa_plot_locus}} for the dependency-free panel.
 #' @examples
-#' \donttest{
-#' ## Needs the Gviz package; the gene model comes from a table, offline.
-#' if (requireNamespace("Gviz", quietly = TRUE)) {
+#' ## Needs Gviz, GenomicRanges and IRanges (Suggests); the gene model comes
+#' ## from a table and the ideogram is off, so nothing goes to the network.
+#' if (requireNamespace("Gviz", quietly = TRUE) &&
+#'     requireNamespace("GenomicRanges", quietly = TRUE) &&
+#'     requireNamespace("IRanges", quietly = TRUE)) {
 #'   gm <- dmsa_gene_model("AVP", source = "table", table = data.frame(
 #'     gene = "AVP", gene_id = "ENSG00000101200", chr = "chr20",
 #'     gene_start = 3082556, gene_end = 3084724, strand = "-",
@@ -606,7 +612,6 @@ print.dmsa_gene_model <- function(x, ...) {
 #'                        d = c(-1, 1, 1, -1, -1), p = c(.01, .3, .04, .002, .001))
 #'   dmsa_plot_locus_gviz(probes, gene = "AVP", gene_model = gm,
 #'                        file = tempfile(fileext = ".png"))
-#' }
 #' }
 #' @export
 dmsa_plot_locus_gviz <- function(probes, gene = "", gene_model = NULL,

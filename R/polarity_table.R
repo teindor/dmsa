@@ -376,10 +376,11 @@ dmsa_polarity_check <- function(x = "alpha", sets = NULL, verbose = TRUE) {
     return(invisible(list(ok = FALSE)))
   }
   p <- pol$polarity
-  res <- list(); fail <- character()
+  chk <- new.env(parent = emptyenv())
+  chk$res <- list(); chk$fail <- character()
   add <- function(nm, ok, detail = "") {
-    res[[nm]] <<- list(ok = ok, detail = detail)
-    if (!ok) fail <<- c(fail, nm)
+    chk$res[[nm]] <- list(ok = ok, detail = detail)
+    if (!ok) chk$fail <- c(chk$fail, nm)
   }
   add("w_g in [-1, 1]", all(abs(p$w_g) <= 1))
   add("no duplicate gene within a system",
@@ -437,15 +438,17 @@ dmsa_polarity_check <- function(x = "alpha", sets = NULL, verbose = TRUE) {
     cat(sprintf("polarity: %d rows | %d systems | %.0f%% heuristic | %d flagged\n",
                 nrow(p), length(unique(p$system_id)), 100 * hp,
                 sum(nzchar(stats::na.omit(p$review_flag)))))
-    for (nm in names(res))
-      cat(sprintf("  [%s] %-44s %s\n", if (res[[nm]]$ok) "ok" else "WARN", nm,
-                  res[[nm]]$detail))
-    cat(if (length(fail))
-      paste0("  -> ", length(fail), " check(s) raised a warning; none is fatal, ",
+    for (nm in names(chk$res))
+      cat(sprintf("  [%s] %-44s %s\n",
+                  if (chk$res[[nm]]$ok) "ok" else "WARN", nm,
+                  chk$res[[nm]]$detail))
+    cat(if (length(chk$fail))
+      paste0("  -> ", length(chk$fail),
+             " check(s) raised a warning; none is fatal, ",
              "but each changes how a system-level sign should be read\n")
       else "  -> clean\n")
   }
-  invisible(list(ok = !length(fail), checks = res, coverage = cov))
+  invisible(list(ok = !length(chk$fail), checks = chk$res, coverage = cov))
 }
 
 ## ---- drafting polarity for a user's own panel -----------------------------
@@ -508,9 +511,11 @@ dmsa_polarity_check <- function(x = "alpha", sets = NULL, verbose = TRUE) {
 #'   \code{evidence}, \code{citation} and \code{needs_review}, plus an
 #'   \code{attr(, "unreachable")} listing resources that did not respond.
 #' @examples
+#' ## the selection to draft polarity for (offline, from the bundled sets)
+#' sel <- dmsa_select(systems = "hpa")
+#' sel
 #' \donttest{
 #' ## Needs network access: each gene is one HTTP call to the chosen resources.
-#' sel <- dmsa_select(systems = "hpa")
 #' draft <- dmsa_polarity_fetch(sel, anchors = list("2" = c("CRH", "POMC")))
 #' utils::write.csv(draft, file.path(tempdir(), "polarity_draft.csv"),
 #'                  row.names = FALSE)

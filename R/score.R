@@ -76,7 +76,7 @@ dmsa_scores <- function(M, alignment, method = c("expected", "fixed"),
   M <- as.matrix(M); mode(M) <- "numeric"
   m <- if (is.numeric(alignment)) alignment else {
     al <- as.data.frame(alignment)
-    ## E9: multipliers are applied by position, so when both sides carry
+    ## multipliers are applied by position, so when both sides carry
     ## probe names the positional assumption is CHECKED (and an unambiguous
     ## scramble of the same probes is repaired) instead of trusted
     if (!is.null(al$probe) && nrow(al) == ncol(M)) {
@@ -120,7 +120,7 @@ dmsa_scores <- function(M, alignment, method = c("expected", "fixed"),
   if ("blind"   %in% flavours) out$blind   <- rowMeans(abs(Z))
   if ("pc1"     %in% flavours) out$pc1 <- tryCatch({
     p <- stats::prcomp(Z, center = TRUE, scale. = FALSE); s <- p$x[, 1]
-    ## E10 (PI-approved): with all multipliers zero, `al` is 0/0 = NaN and
+    ## with all multipliers zero, `al` is 0/0 = NaN and
     ## cor(s, al) threw inside this tryCatch, silently turning pc1 into an
     ## all-NA column - in exactly the situation the aligned-score error
     ## message steers users to pc1. Orient against `al` only when an aligned
@@ -155,7 +155,10 @@ dmsa_scores <- function(M, alignment, method = c("expected", "fixed"),
 #'   because concatenating a random order of unequal-size families is not a
 #'   valid relabelling.
 #' @param B Permutations.
-#' @param seed Optional integer.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @param nulls Logical (default \code{FALSE}). \code{TRUE} returns the
 #'   vector of permutation null statistics as \code{$null_t} alongside the
 #'   test, so a caller can compose joint corrections on one stream. (Joint
@@ -178,7 +181,7 @@ dmsa_model <- function(formula, data, term, block = NULL, B = 1999,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   block <- .dmsa_rows(block, as.data.frame(data), "block")

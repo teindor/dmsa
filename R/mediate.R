@@ -290,7 +290,7 @@
 
 ## Freedman-Lane permutation p for one term of a moment-space regression.
 ## D: centered data matrix (columns include xn and, when y is latent, yn).
-## Vy: kept in the signature for the callers; the sandwich pivot (E14) is
+## Vy: kept in the signature for the callers; the sandwich pivot is
 ## built from the UNCORRECTED response variance and does not use it.
 ## blocks + block_mode:
 ##   "within"   residuals permute WITHIN each block (chip scheme, Winkler)
@@ -303,7 +303,7 @@
                     pivot = c("hc", "homoscedastic"), strata = NULL) {
   block_mode <- match.arg(block_mode)
   pivot <- match.arg(pivot)
-  ## PIVOT (E14, 2026-09-02, PI ruling): the errors-in-variables SANDWICH.
+  ## PIVOT: the errors-in-variables SANDWICH.
   ## The coefficient is the corrected-moment estimate b = S*xx^-1 Sxy; its
   ## variance, treating the error variances as known, is
   ##   Var(b) = sigma2_obs * S*xx^-1 S_obs S*xx^-1 / (n - k),
@@ -322,7 +322,7 @@
   ## the reduced design in-sample), the corrected S*xx and the sandwich
   ## matrix held FIXED across permutations, the identical statistic on
   ## observed and permuted responses.
-  ## PIVOT (E15, 2026-09-03, PI ruling): the HETEROSCEDASTICITY-CONSISTENT
+  ## PIVOT: the HETEROSCEDASTICITY-CONSISTENT
   ## errors-in-variables sandwich is the default. The corrected estimator
   ## solves  sum_i x_i (y_i - x_i'b)/(n-1) + Ofs b = 0  with
   ## Ofs = S_obs,xx - S*xx (the moment offsets), so its score for person i is
@@ -330,11 +330,11 @@
   ## (HC0 form; Buonaccorsi 2010 ch. 5), and the studentised Freedman-Lane
   ## of DiCiccio & Romano (2017) recomputes the meat on every permuted
   ## response. With no measurement error and homoscedastic disturbances it
-  ## is the ordinary HC0 statistic. GATE_REPORT_hc: under a heteroscedastic
+  ## is the ordinary HC0 statistic. In simulation, under a heteroscedastic
   ## mediator disturbance the interaction test moved from .087-.097 to .053;
   ## no cost under homoscedasticity; -6 points of interaction power when the
   ## disturbance IS heteroscedastic. pivot = "homoscedastic" reproduces the
-  ## E14 statistic (0.99.11-0.99.12) exactly.
+  ## statistic of 0.99.11-0.99.12 exactly.
   Sraw <- if (is.null(Sobs)) S else Sobs
   Sxx <- S[xn, xn, drop = FALSE]
   Sxxi <- tryCatch(solve(Sxx), error = function(e)
@@ -366,7 +366,7 @@
   obs <- stat(y, vy_obs)
   tobs <- obs$b[j] / obs$se
   red <- setdiff(xn, term)
-  ## E16 (2026-09-03, PI ruling): an EMPTY reduced model (one predictor, no
+  ## an EMPTY reduced model (one predictor, no
   ## covariates) has fitted values 0 - the residuals are the centered response
   fit <- if (length(red)) {
     rf <- .med_reg(Sraw, red, yn, n)
@@ -378,8 +378,8 @@
   if (is.null(blocks) && !is.null(strata))      # strata without blocks: permute within stratum
     rows <- split(seq_len(n), as.character(strata))
   ## exchange groups: blocks of equal size, and - when `strata` is given -
-  ## of the same stratum (E15 ruling: the after-wave of the long builds;
-  ## GATE_REPORT_delta section 1). `strata` is a per-row factor; a block
+  ## of the same stratum (e.g. the after-wave of the long builds). `strata`
+  ## is a per-row factor; a block
   ## must lie inside one stratum.
   grp <- if (block_mode == "exchange") {
     key <- lengths(rows)
@@ -625,16 +625,19 @@
 #'   conditional indirect effects are reported.
 #' @param beta_input \code{TRUE} when \code{methylation} holds betas
 #'   (converted to M-values internally).
-#' @param seed Optional integer; the caller's RNG state is restored.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @param pivot Studentisation of the Freedman-Lane statistic:
-#'   \code{"hc"} (default since 0.99.13, engine ruling E15) is the
+#'   \code{"hc"} is the
 #'   heteroscedasticity-consistent errors-in-variables sandwich - the
 #'   estimating-equation sandwich of the corrected estimator with the meat
 #'   recomputed per permutation (DiCiccio & Romano 2017; Buonaccorsi 2010);
-#'   \code{"homoscedastic"} is the E14 sandwich of 0.99.11-0.99.12 and
+#'   \code{"homoscedastic"} is the sandwich of 0.99.11-0.99.12 and
 #'   reproduces those results exactly. Under a heteroscedastic mediator
-#'   disturbance the E14 interaction test ran at .09-.10; the HC pivot holds
-#'   .05 at no cost under homoscedasticity (GATE_REPORT_hc).
+#'   disturbance its interaction test ran at .09-.10; the HC pivot holds
+#'   .05 at no cost under homoscedasticity.
 #' @param strata Optional column in \code{data}: permutation stratum. With
 #'   \code{block}, equal-size blocks exchange only within a stratum (each
 #'   block must lie inside one stratum); without \code{block}, residuals
@@ -703,7 +706,7 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
 
@@ -739,7 +742,7 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
     .map_source <- sprintf("%s; cascade pairs only (%d of %d)", .map_source, sum(k), nrow(.map_auto)); .map_auto <- .map_auto[k, , drop = FALSE]
   }
 
-  ## E8 fix (2026-08-29, PI-approved): REFUSE rather than silently substitute.
+  ## Fix: REFUSE rather than silently substitute.
   ## A dmsa_sets object built from a CUSTOM cascade, or a cascade CSV path,
   ## used to fall through to the bundled Alpha coverage map - module
   ## membership from the user's biology, probe directions from Alpha's panel,

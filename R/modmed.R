@@ -8,8 +8,7 @@
 ## .med_moments, .med_reg, .med_fl, .med_collin, .ri_reml/.ri_transform):
 ## nothing in mediate.R changes, and with every role a system, w_on = "a"
 ## and quadratic = FALSE the numbers are those of dmsa_mediate() model 7
-## (tested). Math: MATH_v1_general_modmed sections 1-5; gates:
-## GATE_REPORT_v3, GATE_REPORT_E14, GATE_REPORT_hc.
+## (tested).
 ## ---------------------------------------------------------------------------
 
 ## corrected moments with SQUARES allowed (MATH 1.6). Identical to
@@ -262,10 +261,9 @@
 #' @param tissue the tissue the cpgdirection map is resolved for.
 #' @param module_score \code{"majority"} (default since 0.99.17: the module's
 #'   majority-direction probes, mean of the scaled M-values, signed by that
-#'   direction - the v12 tone of the 2026i registered runs) or
+#'   direction) or
 #'   \code{"aligned"} (the direction-weighted expected score, the default of
-#'   0.99.12-16). The registered runs, and every number of the methods paper,
-#'   are \code{"majority"}.
+#'   0.99.12-16).
 #' @param anchor an optional named vector of the module placed first per
 #'   system.
 #' @param pairs \code{"cascade"} (only the selection cascade's CpG x gene
@@ -336,7 +334,7 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   cl <- match.call()
@@ -360,7 +358,7 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
     role <- if (!is.null(roles) && r %in% names(roles)) roles[[r]] else if (kind == "system") "latent" else "observed"
     if (!role %in% c("latent", "composite", "observed")) stop("roles must be 'latent', 'composite' or 'observed'", call. = FALSE)
     if (kind == "column" && role == "latent") stop("a data column cannot be 'latent'; use 'composite' with composite_rel", call. = FALSE)
-    if (kind == "system" && role == "observed") stop("a system cannot be 'observed' (error-free); use 'latent' or 'composite'", call. = FALSE)
+    if (kind == "system" && role == "observed") stop("a system cannot be 'observed' (measured perfectly); use 'latent' or 'composite'", call. = FALSE)
     list(name = v, kind = kind, role = role)
   })
   names(spec) <- vals

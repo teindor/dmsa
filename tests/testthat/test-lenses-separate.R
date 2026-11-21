@@ -1,4 +1,4 @@
-## Spec 63: the three lenses tested SEPARATELY.
+## the three lenses tested SEPARATELY.
 ##
 ## Every other test exercises the lenses together, so a regression that made
 ## one lens return another's statistic - or swapped two labels - would pass

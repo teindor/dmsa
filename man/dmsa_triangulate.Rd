@@ -61,7 +61,10 @@ a unit with many concordant probes) or \code{"minP"}.}
 
 \item{w_floor}{Numeric. Lower bound applied to reliability weights before normalisation, so a single poorly behaved probe cannot be driven to zero influence. Ignored when \code{weighting = "flat"}.}
 
-\item{seed}{Optional integer.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 
 \item{ri_group}{Optional grouping factor for a one-way random intercept,
 one entry per row of \code{M} (typically the chip). When supplied with
@@ -96,8 +99,8 @@ data.frame, one row per unit: the raw and family-adjusted p under
   share of permutation draws in which BH, run at the level needed to name
   this unit, would have named something in a family without signal
   (\code{attr(., "unit_null_qmin")} holds each draw's smallest BH-adjusted
-  p). Naming at \code{q_unit_dep <= fdr} is the package's naming rule
-  (PI ruling 2026-10-15); it fires in a fraction \code{fdr} of null
+  p). Naming at \code{q_unit_dep <= fdr} is the package's naming rule;
+  it fires in a fraction \code{fdr} of null
   families under the family's measured lens and unit dependence.
   References: Benjamini & Hochberg (1995); Yekutieli & Benjamini (1999).
   \code{attr(., "probe_fits")} is the per-probe fit the lenses were built

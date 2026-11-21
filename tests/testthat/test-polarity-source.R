@@ -1,4 +1,4 @@
-## Spec 39/40/41: polarity comes from the ACTIVE reference; it is never
+## polarity comes from the ACTIVE reference; it is never
 ## silently replaced by all +1, and a malformed user polarity is never
 ## silently discarded.
 

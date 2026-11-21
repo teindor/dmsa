@@ -174,7 +174,7 @@ dmsa_align <- function(direction, genes = NULL,
       "dmsa: %d of %d probes carry a call in the bundled %s map (%.0f%%), %d probe-gene pairs [map %s]",
       covered, length(asked), tissue, 100 * covered / length(asked),
       nrow(got), map_meta$version))
-    ## E9: rows come back in the order of the probes the CALLER passed, not
+    ## rows come back in the order of the probes the CALLER passed, not
     ## the bundled map's storage order - every consumer joins by position
     got <- got[order(match(got$probe, asked)), , drop = FALSE]
     genes <- got$gene
@@ -211,8 +211,8 @@ dmsa_align <- function(direction, genes = NULL,
   }
   ## A large block of probes sharing one direction is either real biology or
   ## an instrument artefact - but WHICH depends on where the calls came from
-  ## (PI, 2026-08-29: "if cpgdirection works, it works; if the user CAN do
-  ## something, tell them what and where"). Calls resolved by cpgdirection
+  ## (if cpgdirection works, it works; if the user CAN do something, tell
+  ## them what and where). Calls resolved by cpgdirection
   ## carry evidence tiers, and an all-one-way set there is usually genuine
   ## curation: say so once, as a message, with the exact places to verify.
   ## Calls from a user map or a bare `d` vector carry no evidence, and an
@@ -262,7 +262,7 @@ dmsa_align <- function(direction, genes = NULL,
     conf <- pmin(pmax(as.numeric(conf), 0), 1)
     ifelse(is.na(d), NA_real_, ifelse(d > 0, 0.5 + conf / 2, 0.5 - conf / 2))
   }
-  ## E17 (PI ruling, 2026-11-07). cpgdirection (November 2026) gives every direction
+  ## cpgdirection (November 2026) gives every direction
   ## its validated accuracy in the call's tissue - best_accuracy, the
   ## probability that best_direction is right (the lower 95% bound by
   ## default; the point estimate under options(cpgdirection.accuracy =
@@ -352,7 +352,7 @@ dmsa_align <- function(direction, genes = NULL,
         stop("no polarity rows for system_id = ", system_id,
              "; check the id against dmsa_systems()", call. = FALSE)
     } else {
-      ## E4 fix (2026-08-29, PI-approved): a user table MERGES with the
+      ## Fix: a user table MERGES with the
       ## bundled curation, exactly as the documentation has always promised -
       ## user rows override gene-for-gene, the bundled table fills every gene
       ## the user did not name. The old code silently REPLACED the bundled
@@ -379,10 +379,9 @@ dmsa_align <- function(direction, genes = NULL,
         pol <- rbind(usr[intersect(c("gene", "w_g"), names(usr))],
                      fill[c("gene", "w_g")])
         n_here <- length(intersect(out$gene, usr$gene))
-        message(sprintf(paste0("dmsa: polarity merged - %d gene(s) from ",
-                               "your table (%d used here), %d filled from ",
-                               "the bundled Alpha curation."),
-                        nrow(usr), n_here, nrow(fill)))
+        message("dmsa: polarity merged - ", nrow(usr), " gene(s) from ",
+                "your table (", n_here, " used here), ", nrow(fill),
+                " filled from the bundled Alpha curation.")
       } else pol <- usr
     }
     idx <- match(out$gene, pol$gene)

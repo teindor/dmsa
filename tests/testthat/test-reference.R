@@ -108,7 +108,7 @@ test_that("a reference polarity drives dmsa_align end to end", {
 })
 
 test_that("alpha_reference wraps the bundled tables and finds its anchors", {
-  ## spec 5: the reference is now the FULL biological codebook, so every
+  ## the reference is now the FULL biological codebook, so every
   ## curated polarity row has a gene-system pair to attach to. The old
   ## "will never be used" warning was a symptom of the probe-coverage-derived
   ## reference dropping genes the polarity table still described.

@@ -58,9 +58,11 @@ errors with the install line if they are absent; everything else in the
 package keeps working without them.
 }
 \examples{
-\donttest{
-## Needs the Gviz package; the gene model comes from a table, offline.
-if (requireNamespace("Gviz", quietly = TRUE)) {
+## Needs Gviz, GenomicRanges and IRanges (Suggests); the gene model comes
+## from a table and the ideogram is off, so nothing goes to the network.
+if (requireNamespace("Gviz", quietly = TRUE) &&
+    requireNamespace("GenomicRanges", quietly = TRUE) &&
+    requireNamespace("IRanges", quietly = TRUE)) {
   gm <- dmsa_gene_model("AVP", source = "table", table = data.frame(
     gene = "AVP", gene_id = "ENSG00000101200", chr = "chr20",
     gene_start = 3082556, gene_end = 3084724, strand = "-",
@@ -75,7 +77,6 @@ if (requireNamespace("Gviz", quietly = TRUE)) {
                        d = c(-1, 1, 1, -1, -1), p = c(.01, .3, .04, .002, .001))
   dmsa_plot_locus_gviz(probes, gene = "AVP", gene_model = gm,
                        file = tempfile(fileext = ".png"))
-}
 }
 }
 \seealso{

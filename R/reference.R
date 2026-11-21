@@ -14,7 +14,7 @@
 #
 # The anchor set is the part that cannot be automated away, and it is worth
 # being explicit about why. "System activation tone" is only defined once you say
-# what the system's output is. Alpha has that because the PI curated drivers.
+# what the system's output is. Alpha has that because its drivers were curated.
 # For an arbitrary Reactome pathway or GO term it has to be supplied, derived
 # from graph topology, or the system has to be treated as unsigned. A bundle
 # records which of those was done, in `anchor_method`, so a reader can tell.
@@ -151,7 +151,7 @@ print.dmsa_reference <- function(x, ...) {
 #' head(dmsa_polarity_for(ref, "2"), 4)
 #' @export
 alpha_reference <- function(modules = NULL) {
-  ## spec 2 + 5: the reference is BIOLOGICAL - system > module > gene, and
+  ## the reference is BIOLOGICAL - system > module > gene, and
   ## nothing below gene. It is read from the audited 2026c gene codebook, NOT
   ## from alpha_gene_systems(), which is derived from retained probe coverage
   ## (n_probes / n_kept / usability) and therefore drops any gene this cohort
@@ -327,7 +327,7 @@ dmsa_reference_read <- function(dir, anchor_method = "user") {
 }
 
 ## ---------------------------------------------------------------------------
-## THE BUNDLED ALPHA BIOLOGICAL REFERENCE  (spec sections 2, 5)
+## THE BUNDLED ALPHA BIOLOGICAL REFERENCE
 ##
 ## system > module > gene, and NOTHING below gene. Which CpGs exist is a
 ## property of the user's methylation data, not of the biology, so the

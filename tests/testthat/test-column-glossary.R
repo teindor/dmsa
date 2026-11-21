@@ -1,4 +1,4 @@
-## Spec 26/28: every statistic column is labelled for what it is - and the
+## every statistic column is labelled for what it is - and the
 ## prose says in so many words that only the per-lens family-adjusted p
 ## names a finding, while the omnibus and the joint union are synthesis.
 

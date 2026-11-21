@@ -63,7 +63,10 @@ dmsa_block_index <- function(block, B) {
 #' @param beta_input If TRUE (default) \code{probes} hold beta values and are
 #'   converted to M; set FALSE if they are already M.
 #' @param check Run \code{dmsa_check_design()} first (default TRUE).
-#' @param seed Optional integer for reproducible permutation.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @return An object of class \code{dmsa_fit}.
 #' @examples
 #' set.seed(1)
@@ -93,7 +96,7 @@ dmsa_fit <- function(data, probes, alignment, design,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   data <- as.data.frame(data)
@@ -167,7 +170,7 @@ dmsa_fit <- function(data, probes, alignment, design,
       if (is.null(fit)) next
       if (isTRUE(lme4::isSingular(fit))) sing <- sing + 1L
       cf <- stats::coef(summary(fit))
-      ## E1 fix (2026-08-29, PI-approved): a vestigial lookup here used to
+      ## Fix: a vestigial lookup here used to
       ## REASSIGN `fi` - the focal COLUMN index of the design matrix - to a
       ## ROW index of lmer's coefficient table, inside an unused assignment.
       ## lm_bse(), which builds the whole permutation null after this loop,

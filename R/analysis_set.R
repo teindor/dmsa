@@ -4,7 +4,7 @@
 # this analysis actually test, against which genes, under which direction
 # calls" - not the full pair ledger (which also carries every pair that was
 # NOT used) and not the frame object (which needs R and the package to open).
-# This is that table, written as a plain .csv (PI request, 2026-08-29).
+# This is that table, written as a plain .csv.
 
 #' Save the probes a frame actually analyses, annotated, as a CSV
 #'

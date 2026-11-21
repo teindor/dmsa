@@ -139,7 +139,7 @@ test_that("snapshot v6 carries each call's deciding source and its accuracy, and
     expect_true(all(c("best_evidence", "direction_tier", "best_rung", "best_accuracy") %in% names(sn)))
     ## cpgdirection reports the lower bound of a source's accuracy, floored at 0.5
     expect_true(all(is.finite(sn$best_accuracy) & sn$best_accuracy >= 0.5 & sn$best_accuracy <= 1))
-    ## E17: P(d = +1) is best_accuracy for a +1 call, 1 - best_accuracy for a -1 call
+    ## P(d = +1) is best_accuracy for a +1 call, 1 - best_accuracy for a -1 call
     expect_equal(sn$p_plus, ifelse(sn$best_direction > 0, sn$best_accuracy, 1 - sn$best_accuracy),
                  tolerance = 1e-4)
     expect_false(any(duplicated(sn[, c("probe", "gene")])))

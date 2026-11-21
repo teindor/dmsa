@@ -1,5 +1,5 @@
 # ============================================================================
-# Spec 15/16: dmsa_coverage() - what the biology asked for vs what the data
+# dmsa_coverage() - what the biology asked for vs what the data
 # can test, itemised so nothing disappears in silence.
 #
 # Three levels:
@@ -31,9 +31,26 @@
 #'   family_size_gene (= n_genes_testable, the size of the maxT/minP family
 #'   at the gene level).
 #' @examples
-#' \donttest{
-#' ## needs cpgdirection; see the vignette for a full run
-#' }
+#' ## A three-CpG pair table stands in for cpgdirection::cpg_gene_pairs();
+#' ## the dmsa.pair_table option injects it in place of the live call.
+#' pairs <- data.frame(cpg_id = sprintf("cg%07d", 1:3),
+#'                     target_gene = c("NR3C1", "FKBP5", "CRH"),
+#'                     best_direction = c(-1, 1, 1),
+#'                     probability_plus1 = c(.05, .9, .9), usable = TRUE,
+#'                     abstain_reason = NA_character_,
+#'                     best_evidence = "smr_high", direction_tier = "S1")
+#' set.seed(1)
+#' d <- data.frame(y = stats::rnorm(40), age = stats::rnorm(40),
+#'                 cID = rep(1:20, each = 2))
+#' for (cl in pairs$cpg_id) d[[cl]] <- stats::plogis(stats::rnorm(40))
+#' old <- options(dmsa.pair_table = pairs)
+#' f <- dmsa_frame(d, methylation = pairs$cpg_id,
+#'                 direction_source = "cpgdirection", outcome = "y",
+#'                 covariates = "age", blocks = "cID", chip = FALSE,
+#'                 B = 49, progress = FALSE, outdir = tempfile("dmsa_cov"))
+#' options(old)
+#' dmsa_coverage(f)
+#' dmsa_coverage(f, level = "gene")
 #' @export
 dmsa_coverage <- function(frame, level = c("system", "gene", "pairs")) {
   stopifnot(inherits(frame, "dmsa_frame"))
@@ -75,7 +92,7 @@ dmsa_coverage <- function(frame, level = c("system", "gene", "pairs")) {
 
   ## level == "system": reference counts come from the frame's untestable
   ## table plus the tested map - together they ARE the reference restricted
-  ## to the analysed systems, by construction (spec 15)
+  ## to the analysed systems, by construction
   tested <- unique(frame$map[, c("system_id", "system", "gene")])
   untest <- frame$untestable
   if (is.null(untest)) untest <- tested[0, ]
@@ -100,7 +117,7 @@ dmsa_coverage <- function(frame, level = c("system", "gene", "pairs")) {
   }))
   out <- out[order(out$system_id), , drop = FALSE]
   rownames(out) <- NULL
-  ## spec 40: polarity coverage per system - how many of the testable genes
+  ## polarity coverage per system - how many of the testable genes
   ## carry a signed activation polarity, and how many are unresolved
   .pa <- tryCatch(.rp_polarity_audit(frame), error = function(e) NULL)
   if (!is.null(.pa) && isTRUE(attr(.pa, "has_polarity"))) {

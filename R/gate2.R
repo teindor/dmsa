@@ -81,7 +81,7 @@ dmsa_levels <- function(M, data, rhs, term, map, alignment, roots, block = NULL,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   M <- as.matrix(M); data <- as.data.frame(data)

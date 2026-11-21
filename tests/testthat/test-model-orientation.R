@@ -1,4 +1,4 @@
-## Spec 51: the model orientation is declared, consistent, and printed.
+## the model orientation is declared, consistent, and printed.
 
 .mor_fixture <- function(n = 60, k = 3) {
   mp <- utils::read.csv(system.file("extdata", "coverage_v4_full.csv",

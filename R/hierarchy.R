@@ -1,5 +1,5 @@
 ## ---------------------------------------------------------------------------
-## The full-hierarchy path functions (PI rule 2026-09-05): "system to system"
+## The full-hierarchy path functions: "system to system"
 ## is system > module > gene > probe against system > module > gene > probe,
 ## and dyadic concordance is the same ladder. dmsa_transmit() tests the same
 ## unit on both ends of a parent -> child link; dmsa_concordance() tests the
@@ -13,7 +13,7 @@
 ## (congeneric -> tau -> single at composite_rel) of the module tones.
 ##
 ## Tests: one shared permutation stream per run, the engine's HC
-## errors-in-variables statistic (the pivot of .med_fl, E15) on every unit,
+## errors-in-variables statistic on every unit,
 ## maxT within the level-local family (all units of the system at that
 ## level, as dmsa_levels()), and - because the stream is shared - a
 ## tree-wide maxT over all units of all levels (`p_tree`). The engine
@@ -134,7 +134,7 @@
 #' ends at every level: probe, gene, module, system. Per unit the estimand is
 #' the paired slope \code{child_u ~ mother_u + father_u + covariates} (the
 #' child's structural covariates plus the three arrays' global means), tested
-#' with the engine's HC errors-in-variables pivot (E15) on one shared
+#' with the engine's HC errors-in-variables pivot on one shared
 #' permutation stream (family-block exchange), corrected by maxT within the
 #' level-local family (all units of the system at that level, as
 #' \code{dmsa_levels()}) and, across the four levels, by a tree-wide maxT
@@ -154,12 +154,16 @@
 #' @param map \code{"auto"} (cpgdirection pairs when installed, the bundled
 #'   snapshot otherwise), \code{"alpha"}, \code{"cpgdirection"} or a map.
 #' @param composite_rel the fixed reliability of gene and module composites
-#'   and of a system whose ladder ends at the single rung (PI ruling .70).
+#'   and of a system whose ladder ends at the single rung (default .70).
 #' @param B permutations of the shared stream.
-#' @param seed seed of the stream.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @param min_module_probes,module_weights,module_score,anchor the module
-#'   tone builder (\code{module_score = "majority"} is the v12 tone of the
-#'   2026i proofs of concept; \code{"aligned"} the package rule).
+#'   tone builder (\code{module_score = "majority"}, the default, scores the
+#'   module's majority-direction probes; \code{"aligned"} is the
+#'   direction-weighted expected score).
 #' @param map_level \code{"full"} or \code{"confidence"}.
 #' @param pairs \code{"cascade"} keeps only the CpG x gene assignments of the
 #'   selection cascade (the curated membership; a probe pairing with a second
@@ -316,8 +320,9 @@ print.dmsa_transmit <- function(x, ...) {
 #' stream, so maxT within the level-local family and the tree-wide
 #' \code{p_tree} come from the same draws. \code{batch} has no default: when
 #' the partners of a couple share a processing batch, a null that ignores it
-#' names batch as concordance (Alpha 2026i: the oxytocin "tone concordance"
-#' was plate). Pass \code{batch = FALSE} to declare that no batch is shared.
+#' names batch as concordance (in Project Alpha an apparent oxytocin "tone
+#' concordance" was the processing plate). Pass \code{batch = FALSE} to
+#' declare that no batch is shared.
 #'
 #' With \code{outcome}: per unit at every level, the dyadic response
 #' surface on stacked actor-partner rows (actor, partner, actor^2, actor x

@@ -1,4 +1,4 @@
-## Spec 44: a declared chip reaches every level, not only the finer ones.
+## a declared chip reaches every level, not only the finer ones.
 ## `.report_gene_level()` had always forwarded ri_group, so gene, module and
 ## probe were fitted with the chip random intercept while the SYSTEM level -
 ## the headline - was fitted without it, from the same frame and the same

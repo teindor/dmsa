@@ -59,7 +59,10 @@ family descends whole).}
 \code{"children"} (default) descends one level; a level name (e.g.
 \code{"probe"}) descends straight to that level.}
 
-\item{seed}{Optional integer.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 }
 \value{
 Object of class \code{dmsa_gate}.

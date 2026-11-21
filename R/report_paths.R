@@ -226,7 +226,7 @@
     apply(d, 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")))
 }
 
-## spec 54, as on the frame path: never silently replace an earlier analysis.
+## as on the frame path: never silently replace an earlier analysis.
 ## Checked BEFORE anything is drawn, so a refusal leaves the directory as it
 ## was rather than half-written.
 .mr_check_outdir <- function(outdir, overwrite) {

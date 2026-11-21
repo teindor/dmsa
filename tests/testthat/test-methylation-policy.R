@@ -1,5 +1,5 @@
-## Spec 48: missing methylation is a declared policy, never a silent drop.
-## Spec 49: the methylation scale is declared, not guessed.
+## missing methylation is a declared policy, never a silent drop.
+## the methylation scale is declared, not guessed.
 
 .mth_fixture <- function(n = 60, k = 4) {
   mp <- utils::read.csv(system.file("extdata", "coverage_v4_full.csv",

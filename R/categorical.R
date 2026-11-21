@@ -203,7 +203,10 @@ dmsa_contrast_adjust <- function(x, p, direction = NULL) {
 #' @param design A \code{dmsa_design} whose \code{focal_test} names the factor.
 #' @param beta_input Passed through: are the columns of \code{Y} betas?
 #' @param B Permutations.
-#' @param seed RNG seed.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @return A list with the pooled statistic, the permutation p-value, and an
 #'   explicit \code{directional = FALSE}.
 #' @examples
@@ -262,9 +265,9 @@ dmsa_omnibus <- function(data, Y, design, beta_input = TRUE, B = 999,
   ## restore the caller's RNG state on exit: a permutation seed is for
   ## reproducing THIS result, not for silently reseeding the user's session.
   ## withr sets the seed and, on exit, restores the caller's state - or
-  ## removes it when there was none (E10); the draws are those of set.seed().
-  if (is.null(seed)) withr::local_preserve_seed() else withr::local_seed(seed)
-  ## E6 fix (2026-08-29, PI-approved): the hand-rolled shuffle here wrote
+  ## removes it when there was none; the draws are those of set.seed().
+  if (!is.null(seed)) withr::local_seed(seed)
+  ## Fix: the hand-rolled shuffle here wrote
   ## block-sorted values back into ORIGINAL row order, scrambling values
   ## across families whenever rows were not block-contiguous - a null that
   ## was neither block-respecting nor cleanly unrestricted. The shared

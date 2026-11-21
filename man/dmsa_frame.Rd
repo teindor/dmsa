@@ -60,7 +60,7 @@ dmsa_frame(
   summary = TRUE,
   gene_models = "auto",
   progress = interactive(),
-  beep = interactive(),
+  beep = FALSE,
   plot_type = c("png", "pdf"),
   table_type = c("html", "docx", "rtf"),
   outdir = "dmsa_output",
@@ -199,10 +199,10 @@ vector. chip is added as a fixed factor automatically when present.}
 whose rows must travel TOGETHER under permutation because they are not
 independent - the participant id when a person contributes more than one
 row, the couple id for partners, the family id for relatives. There is
-NO default (PI ruling, 2026-09-02): if you declare none, every row is
+NO default: if you declare none, every row is
 permuted independently and \code{dmsa_frame()} says so and asks you to
 confirm that is intended; a block column you DID name but that is absent
-from \code{data} is a hard error (spec 43), because dropping it would
+from \code{data} is a hard error, because dropping it would
 silently change the null model. \code{covariates = "contract"} carries
 the Alpha build's block structure and is adopted when you give none.
 TWO factors and \code{dmsa_frame()} works out the structure itself and
@@ -325,9 +325,11 @@ calls (tier A or SMR S1); it is a strict subset of "full" and never
 redefines system, module or gene membership.}
 
 \item{B, alpha, seed, correction}{inference settings (correction is applied
-within level-local families only).}
+within level-local families only). \code{seed}: an integer makes the draws
+reproducible and leaves the session's random-number state unchanged;
+\code{NULL} draws from the session's stream and advances it.}
 
-\item{fdr}{Level of the naming rule (PI ruling 2026-10-15): a unit is named
+\item{fdr}{Level of the naming rule: a unit is named
 when its dependence-calibrated Benjamini-Hochberg q-value
 (\code{q_unit_dep}, see \code{\link{dmsa_triangulate}}) is at or below
 \code{fdr} within its level-local family. Default .10. \code{alpha}
@@ -369,9 +371,8 @@ a piped log unreadable, so it is off under \code{Rscript} and in tests.}
 
 \item{beep}{Sound a completion signal when \code{dmsa_report()} finishes.
 \code{TRUE} uses \pkg{beepr} sound 8; a number picks another sound;
-\code{FALSE} is silent. Defaults to \code{interactive()}, so a run never
-makes noise during \code{R CMD check} or a testthat run. \pkg{beepr} is a
-Suggests: without it this is silently a no-op.}
+\code{FALSE} (the default) is silent. \pkg{beepr} is a Suggests: without
+it this is silently a no-op.}
 
 \item{autofix}{TRUE: the test drive corrects what is safely correctable and}
 }

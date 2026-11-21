@@ -3,12 +3,13 @@
 ## OPTIONAL COMPANION PACKAGE
 ##
 ## `cpgdirection` supplies the direction calls and a CpG coordinate manifest.
-## It is genuinely optional: every path below degrades or names an alternative
-## when it is absent, and dmsa declares no dependency on it, because it is
-## distributed from GitHub and Zenodo rather than from CRAN or Bioconductor
-## (Bioconductor forbids declaring dependencies that its build system cannot
-## install). Resolving it by name at call time rather than with `::` keeps that
-## true statement true for R CMD check as well as for the user.
+## Every path below degrades or names an alternative when it is absent.
+## TEMPORARY: cpgdirection is under Bioconductor review
+## (Bioconductor/BiocContributions#174) and cannot be declared until it is
+## accepted, so it is resolved by name at call time for now. When it is
+## accepted it is declared in DESCRIPTION and called with `::` / importFrom,
+## this lookup and the GitHub install hints are removed, and the tests that
+## use it run on the Bioconductor builders (see R/cpg_mapping.R).
 ## ---------------------------------------------------------------------------
 .cpgd <- function(fun = NULL) {
   pkg <- "cpgdirection"
@@ -32,7 +33,8 @@
 #   1. dmsa_probe_coords(file = ...)  read a plain-text manifest you already
 #      have. No download, no Bioconductor, works offline.
 #   2. dmsa_probe_coords(url  = ...)  read one from a public plain-text
-#      manifest. utils::download.file and utils::read.delim only - both base R.
+#      manifest, downloaded once into a BiocFileCache when that package is
+#      installed (else into a plain cache folder).
 #   3. NOTHING AT ALL. dmsa_plot_locus() works with no coordinates: it orders
 #      the probes by their RefGene region if you have one, otherwise keeps the
 #      order you gave, spaces them evenly, and says so on the axis. The
@@ -59,8 +61,11 @@
 #'   manifests in tsv form are published by the Zhou lab
 #'   (\url{https://zwdzwd.github.io/InfiniumAnnotation}); any file with a probe
 #'   column and chromosome and position columns will do.
-#' @param cache Directory to keep the downloaded manifest in, so the download
-#'   happens once. Defaults to \code{tools::R_user_dir("dmsa", "cache")}.
+#' @param cache Where to keep the downloaded manifest, so the download happens
+#'   once. \code{NULL} (default) uses a \pkg{BiocFileCache} in
+#'   \code{tools::R_user_dir("dmsa", "cache")} when \pkg{BiocFileCache} is
+#'   installed, and that directory as a plain folder otherwise. A directory
+#'   given here is used as a plain folder.
 #' @param probe_col,chr_col,pos_col Column names in the manifest. Defaults
 #'   cover the common spellings; if they are not found the function lists the
 #'   columns it did find rather than guessing.
@@ -77,13 +82,9 @@
 #'                               CpG_beg = c(53434200L, 37417715L, 172198247L)),
 #'                    f, sep = "\t", quote = FALSE, row.names = FALSE)
 #' dmsa_probe_coords(c("cg00000029", "cg00000109"), file = f)
-#'
-#' \donttest{
-#' ## the full EPIC v2 positions, through cpgdirection when it is installed,
-#' ## or a published manifest downloaded once into a cache
-#' ## co <- dmsa_probe_coords(my_probes)
-#' ## co <- dmsa_probe_coords(my_probes, url = "<manifest URL>")
-#' }
+#' ## With cpgdirection installed, dmsa_probe_coords(probes) reads the full
+#' ## EPIC v2 positions with no file; url = "<manifest URL>" downloads a
+#' ## published manifest once into a cache.
 #' @export
 dmsa_probe_coords <- function(probes, file = NULL, url = NULL, cache = NULL,
                               probe_col = c("probeID", "Probe_ID", "probe",
@@ -115,21 +116,39 @@ dmsa_probe_coords <- function(probes, file = NULL, url = NULL, cache = NULL,
 
   ## ---- routes 1 and 2: a plain-text manifest ------------------------------
   if (is.null(file)) {
-    if (is.null(cache))
-      cache <- tryCatch(tools::R_user_dir("dmsa", "cache"),
-                        error = function(e) tempdir())
-    dir.create(cache, showWarnings = FALSE, recursive = TRUE)
-    file <- file.path(cache, basename(url))
-    if (!file.exists(file)) {
-      message("downloading manifest once to ", file)
-      utils::download.file(url, file, mode = "wb", quiet = FALSE)
-    } else message("using cached manifest ", file)
+    if (is.null(cache) && requireNamespace("BiocFileCache", quietly = TRUE)) {
+      file <- .coords_bfc(url)
+    } else {
+      if (is.null(cache))
+        cache <- tryCatch(tools::R_user_dir("dmsa", "cache"),
+                          error = function(e) tempdir())
+      dir.create(cache, showWarnings = FALSE, recursive = TRUE)
+      file <- file.path(cache, basename(url))
+      if (!file.exists(file)) {
+        message("downloading manifest once to ", file)
+        utils::download.file(url, file, mode = "wb", quiet = FALSE)
+      } else message("using cached manifest ", file)
+    }
   }
   if (!file.exists(file)) stop("manifest not found: ", file, call. = FALSE)
   con <- if (grepl("\\.gz$", file)) gzfile(file) else file
   man <- utils::read.delim(con, stringsAsFactors = FALSE, check.names = FALSE,
                            comment.char = "#")
   .coords_match(man, probes, probe_col, chr_col, pos_col, basename(file))
+}
+
+## Download `url` once into dmsa's BiocFileCache and return the local path.
+.coords_bfc <- function(url,
+                        dir = tools::R_user_dir("dmsa", "cache")) {
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  bfc <- BiocFileCache::BiocFileCache(dir, ask = FALSE)
+  hit <- BiocFileCache::bfcquery(bfc, url, field = "fpath", exact = TRUE)
+  if (nrow(hit)) {
+    message("using cached manifest ", url)
+    return(unname(BiocFileCache::bfcrpath(bfc, rids = hit$rid[1])))
+  }
+  message("downloading manifest once into the BiocFileCache at ", dir)
+  unname(BiocFileCache::bfcadd(bfc, rname = url, fpath = url))
 }
 
 ## Match probe/chr/pos columns in `man` and pull out `probes`, in that order.
@@ -146,7 +165,7 @@ dmsa_probe_coords <- function(probes, file = NULL, url = NULL, cache = NULL,
   po <- pick(pos_col, "position")
   i <- match(probes, as.character(man[[pc]]))
   .pos <- suppressWarnings(as.numeric(man[[po]][i]))
-  ## E10 (PI-approved): the Zhou-lab *_beg columns follow the BED convention
+  ## the Zhou-lab *_beg columns follow the BED convention
   ## (0-based), while everything drawn beside them (Ensembl gene models,
   ## MAPINFO) is 1-based. Convert, so a probe never sits 1 bp left of its
   ## own exon in a locus figure. A generic `start` column is NOT shifted:

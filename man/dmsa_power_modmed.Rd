@@ -55,7 +55,10 @@ permutation test with \code{B} permutations.}
 
 \item{alpha}{two-sided level.}
 
-\item{seed}{random seed.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 
 \item{moderator}{\code{FALSE} drops W from the model (plain mediation:
 \code{M ~ X}, \code{Y ~ M + X}, read \code{IE}).}

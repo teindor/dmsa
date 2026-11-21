@@ -41,7 +41,10 @@ or an integer-coded severity; for \code{"multinomial"} a factor.}
 
 \item{B}{Permutations. 0 skips them and returns model-based inference only.}
 
-\item{seed}{Optional integer.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 }
 \value{
 An object of class \code{dmsa_outcome}.

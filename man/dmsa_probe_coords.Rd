@@ -25,8 +25,11 @@ manifests in tsv form are published by the Zhou lab
 (\url{https://zwdzwd.github.io/InfiniumAnnotation}); any file with a probe
 column and chromosome and position columns will do.}
 
-\item{cache}{Directory to keep the downloaded manifest in, so the download
-happens once. Defaults to \code{tools::R_user_dir("dmsa", "cache")}.}
+\item{cache}{Where to keep the downloaded manifest, so the download happens
+once. \code{NULL} (default) uses a \pkg{BiocFileCache} in
+\code{tools::R_user_dir("dmsa", "cache")} when \pkg{BiocFileCache} is
+installed, and that directory as a plain folder otherwise. A directory
+given here is used as a plain folder.}
 
 \item{probe_col, chr_col, pos_col}{Column names in the manifest. Defaults
 cover the common spellings; if they are not found the function lists the
@@ -53,13 +56,9 @@ utils::write.table(data.frame(probeID = c("cg00000029", "cg00000108",
                               CpG_beg = c(53434200L, 37417715L, 172198247L)),
                    f, sep = "\t", quote = FALSE, row.names = FALSE)
 dmsa_probe_coords(c("cg00000029", "cg00000109"), file = f)
-
-\donttest{
-## the full EPIC v2 positions, through cpgdirection when it is installed,
-## or a published manifest downloaded once into a cache
-## co <- dmsa_probe_coords(my_probes)
-## co <- dmsa_probe_coords(my_probes, url = "<manifest URL>")
-}
+## With cpgdirection installed, dmsa_probe_coords(probes) reads the full
+## EPIC v2 positions with no file; url = "<manifest URL>" downloads a
+## published manifest once into a cache.
 }
 \seealso{
 \code{\link{dmsa_plot_locus}}, which needs none of this.

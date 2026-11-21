@@ -1,5 +1,5 @@
-## Spec 43: requested exchangeability blocks can never silently disappear.
-## Spec 45: categorical covariates stay categorical.
+## requested exchangeability blocks can never silently disappear.
+## categorical covariates stay categorical.
 
 .saf_fixture <- function(n = 60, k = 3) {
   mp <- utils::read.csv(system.file("extdata", "coverage_v4_full.csv",
@@ -75,7 +75,7 @@ test_that("a single-level categorical covariate is an explicit error", {
                "cannot adjust anything")
 })
 
-## Spec 54: an existing report is never silently replaced.
+## an existing report is never silently replaced.
 
 test_that("dmsa_report refuses to overwrite an existing report", {
   od <- tempfile("dmsa_ovw")
@@ -124,7 +124,7 @@ test_that("all-singleton blocks that routing cannot rescue name the culprit", {
   expect_match(msg, "`cID` alone gives")
 })
 
-## ---- random_effects routing (PI, 2026-08-29): lme4-style intent ------------
+## ---- random_effects routing: lme4-style intent ------------
 
 .rt_run <- function(d, cols, ...) dmsa_frame(
   d, methylation = cols, direction_source = "bundled", outcomes = "y",
@@ -183,7 +183,7 @@ test_that("routing refuses a conflicting explicit chip, and 3+ factors", {
                "Pick one")
 })
 
-## ---- spec 42 (PI ruling 2026-09-02): blocks =, no default -------------------
+## ---- blocks =, no default -------------------
 test_that("spec 42: no default blocks - declaring none is said out loud and asked about", {
   set.seed(1); fx <- .saf_fixture()
   msgs <- character()

@@ -67,7 +67,9 @@ mother when exposure is a 0/1 mother indicator).}
 disables. The same cut points are therefore applied to both waves.}
 
 \item{B, correction, seed}{permutation/bootstrap controls; correction applies
-across the units of the tested family.}
+across the units of the tested family. \code{seed}: an integer makes the
+draws reproducible and leaves the session's random-number state unchanged;
+\code{NULL} draws from the session's stream and advances it.}
 
 \item{weighting}{Probe weighting engine. NULL chooses "combined" when
 methylation change is a predictor and "flat" when methylation change is
@@ -78,7 +80,7 @@ dedicated null-calibration simulations support it.}
 }
 \value{
 data.frame of class "dmsa_change": unit, n, n_probes, b, t, p,
-p_adj; attributes describe the estimand and inference mode.
+  p_adj; attributes describe the estimand and inference mode.
 }
 \description{
 Builds aligned scores for both waves using one stacked-wave transform, then

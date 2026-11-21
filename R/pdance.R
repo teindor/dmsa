@@ -57,8 +57,10 @@
 #'   spread, so this is the resolution of the answer.
 #' @param alpha Significance threshold used only to report whether a replicate's
 #'   verdict differs from the unperturbed one. Default 0.05.
-#' @param seed Optional integer for reproducibility. The caller's RNG state is
-#'   restored on exit.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @return A \code{data.frame} with one row per engine, grid point and
 #'   replicate: \code{engine}, \code{form}, \code{size} (the fraction dropped or
 #'   the count added), \code{rep}, \code{p}, and \code{flip} - whether that
@@ -156,7 +158,7 @@ dmsa_pdance <- function(engines, set, focal, pool = NULL,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
 

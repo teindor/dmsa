@@ -39,7 +39,7 @@ covariates (as \code{dmsa_modmed}).}
 
 \item{block}{exchangeability blocks for the permutation (family id).}
 
-\item{strata}{permutation strata (E15).}
+\item{strata}{permutation strata.}
 
 \item{tissue}{the tissue the cpgdirection map is resolved for.}
 

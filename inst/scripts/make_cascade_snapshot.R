@@ -3,14 +3,14 @@
 ## It is the map of the path functions (dmsa_mediate(), dmsa_modmed(),
 ## dmsa_transmit(), dmsa_concordance()) when cpgdirection is not installed.
 ##
-## Recipe (PI ruling 2026-11-12): the cascade's CpGs go through
+## Recipe: the cascade's CpGs go through
 ## cpgdirection::cpg_gene_pairs() with the Alpha reference genes as the filter,
 ## exactly as dmsa_frame(direction_source = "cpgdirection") calls it, and
 ## through dmsa's own pair runtime (.frame_pairs_runtime), so every row is
 ## what the live path returns for that pair: best_direction, the source that
 ## decided it (best_evidence, best_rung), its validated accuracy in the
-## tissue (best_accuracy) and p_plus as dmsa_align() resolves it (E17:
-## best_accuracy for a +1 call, 1 - best_accuracy for a -1 call). Only the
+## tissue (best_accuracy) and p_plus as dmsa_align() resolves it
+## (best_accuracy for a +1 call, 1 - best_accuracy for a -1 call). Only the
 ## cascade's own CpG x gene assignments are kept, as in v5. Rows are ordered
 ## by tissue, system, module, gene, probe (radix order), which also keeps the
 ## compressed file small.

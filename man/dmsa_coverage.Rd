@@ -30,7 +30,24 @@ available for frames built on the pair path
 snapshot has no pair ledger and gets an error saying so.
 }
 \examples{
-\donttest{
-## needs cpgdirection; see the vignette for a full run
-}
+## A three-CpG pair table stands in for cpgdirection::cpg_gene_pairs();
+## the dmsa.pair_table option injects it in place of the live call.
+pairs <- data.frame(cpg_id = sprintf("cg\%07d", 1:3),
+                    target_gene = c("NR3C1", "FKBP5", "CRH"),
+                    best_direction = c(-1, 1, 1),
+                    probability_plus1 = c(.05, .9, .9), usable = TRUE,
+                    abstain_reason = NA_character_,
+                    best_evidence = "smr_high", direction_tier = "S1")
+set.seed(1)
+d <- data.frame(y = stats::rnorm(40), age = stats::rnorm(40),
+                cID = rep(1:20, each = 2))
+for (cl in pairs$cpg_id) d[[cl]] <- stats::plogis(stats::rnorm(40))
+old <- options(dmsa.pair_table = pairs)
+f <- dmsa_frame(d, methylation = pairs$cpg_id,
+                direction_source = "cpgdirection", outcome = "y",
+                covariates = "age", blocks = "cID", chip = FALSE,
+                B = 49, progress = FALSE, outdir = tempfile("dmsa_cov"))
+options(old)
+dmsa_coverage(f)
+dmsa_coverage(f, level = "gene")
 }

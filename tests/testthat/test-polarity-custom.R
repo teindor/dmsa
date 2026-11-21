@@ -1,6 +1,6 @@
-## Spec 67: a user polarity table, end to end.
+## a user polarity table, end to end.
 ##
-## Validation (malformed tables error) and the engine-level merge (E4) were
+## Validation (malformed tables error) and the engine-level merge were
 ## pinned before. These run a user cascade + user polarity THROUGH
 ## dmsa_report() and pin the properties a user relies on:
 ##   * antisymmetry - flipping every gene's polarity mirrors the system level

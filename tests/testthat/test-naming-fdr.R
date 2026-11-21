@@ -1,4 +1,4 @@
-## PI ruling 2026-10-15 (ERRCTL_DECISION_v2.md): a unit is NAMED when its
+## PI ruling 2026-10-15: a unit is NAMED when its
 ## dependence-calibrated Benjamini-Hochberg q-value on the unit p is at or
 ## below `fdr` within its level-local family. The pre-registered any-lens
 ## rule is kept and reported beside it; EXACT-CONFIRMED means the joint

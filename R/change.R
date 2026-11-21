@@ -202,7 +202,9 @@
 #' @param winsor MADs for winsorisation on the STACKED two-wave matrix; NULL
 #'   disables. The same cut points are therefore applied to both waves.
 #' @param B,correction,seed permutation/bootstrap controls; correction applies
-#'   across the units of the tested family.
+#'   across the units of the tested family. \code{seed}: an integer makes the
+#'   draws reproducible and leaves the session's random-number state unchanged;
+#'   \code{NULL} draws from the session's stream and advances it.
 #' @param weighting Probe weighting engine. NULL chooses "combined" when
 #'   methylation change is a predictor and "flat" when methylation change is
 #'   the outcome. Outcome-side reliability weighting is currently refused until
@@ -318,8 +320,8 @@ dmsa_change <- function(M_before, M_after, data, outcome = NULL, exposure,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
-    if (is.null(seed)) withr::local_preserve_seed() else withr::local_seed(seed)
+    ## removes it when there was none; the draws are those of set.seed().
+    if (!is.null(seed)) withr::local_seed(seed)
     W <- matrix(sample(c(-1, 1), B * length(pair_index$pair), replace = TRUE),
                 nrow = B, ncol = length(pair_index$pair))
   }

@@ -1,5 +1,5 @@
-## Spec 12/13/14: cpg_map default is "full"; "confidence" is opt-in.
-## Spec 47: a character `methylation` selection is honoured at any length.
+## cpg_map default is "full"; "confidence" is opt-in.
+## a character `methylation` selection is honoured at any length.
 
 test_that("cpg_map defaults to 'full', not 'confidence'", {
   expect_identical(eval(formals(dmsa_frame)$cpg_map)[1], "full")

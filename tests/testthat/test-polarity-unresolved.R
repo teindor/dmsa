@@ -1,12 +1,12 @@
-## Spec 40 + E13: unresolved polarity is COUNTED and SAID, and a user
+## Unresolved polarity is COUNTED and SAID, and a user
 ## polarity table on the bundled cascade MERGES instead of replacing.
 ##
 ## A gene whose activation sign is unresolved is weighted 0 in the system
-## score (never assumed +1, spec 39/40) - which means it silently drops out
+## score - which means it silently drops out
 ## of the system tone. That is now stated at the frame, in summary.md, in
 ## tables/polarity_audit.csv and in dmsa_coverage(). And dmsa_sets("alpha",
 ## polarity = <table>) now behaves like dmsa_align(polarity = ): user rows
-## override gene for gene, the curation fills the rest (E13).
+## override gene for gene, the curation fills the rest.
 
 .pu_sim <- function(n = 120, seed = 42) {
   set.seed(seed)

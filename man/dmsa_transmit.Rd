@@ -44,15 +44,19 @@ a row is; \code{roles} maps its values to mother and father.}
 snapshot otherwise), \code{"alpha"}, \code{"cpgdirection"} or a map.}
 
 \item{composite_rel}{the fixed reliability of gene and module composites
-and of a system whose ladder ends at the single rung (PI ruling .70).}
+and of a system whose ladder ends at the single rung (default .70).}
 
 \item{B}{permutations of the shared stream.}
 
-\item{seed}{seed of the stream.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 
 \item{min_module_probes, module_weights, module_score, anchor}{the module
-tone builder (\code{module_score = "majority"} is the v12 tone of the
-2026i proofs of concept; \code{"aligned"} the package rule).}
+tone builder (\code{module_score = "majority"}, the default, scores the
+module's majority-direction probes; \code{"aligned"} is the
+direction-weighted expected score).}
 
 \item{map_level}{\code{"full"} or \code{"confidence"}.}
 
@@ -72,7 +76,7 @@ the child's methylation in the same system with the SAME UNIT on both
 ends at every level: probe, gene, module, system. Per unit the estimand is
 the paired slope \code{child_u ~ mother_u + father_u + covariates} (the
 child's structural covariates plus the three arrays' global means), tested
-with the engine's HC errors-in-variables pivot (E15) on one shared
+with the engine's HC errors-in-variables pivot on one shared
 permutation stream (family-block exchange), corrected by maxT within the
 level-local family (all units of the system at that level, as
 \code{dmsa_levels()}) and, across the four levels, by a tree-wide maxT

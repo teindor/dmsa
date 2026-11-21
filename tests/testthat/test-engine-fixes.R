@@ -9,7 +9,7 @@
   list(d = d, probes = probes)
 }
 
-## ---- E1: the focal bookmark is never clobbered -----------------------------
+## ---- the focal bookmark is never clobbered -----------------------------
 
 test_that("E1: the fi-clobbering assignment is gone from the source", {
   dir <- NULL
@@ -37,7 +37,7 @@ test_that("E1: lmer and lm engines share one permutation p (same stream)", {
   expect_equal(f1$p_perm, f2$p_perm, tolerance = 1e-12)
 })
 
-## ---- E9: alignment order contract ------------------------------------------
+## ---- alignment order contract ------------------------------------------
 
 test_that("E9: dmsa_align(character) returns rows in the caller's order", {
   dm <- readRDS(system.file("extdata", "direction_blood_hg19.rds",
@@ -65,7 +65,7 @@ test_that("E9: a scrambled alignment is repaired; a mismatched one refused", {
   expect_error(dmsa_scores(M, al2), "do not line up")
 })
 
-## ---- E3: the diffuse lens can drive the single-engine unit test ------------
+## ---- the diffuse lens can drive the single-engine unit test ------------
 
 test_that("E3: a diffuse-only signal reaches p_unit under the flat engine", {
   set.seed(42); n <- 160; k <- 10
@@ -90,7 +90,7 @@ test_that("E3: a diffuse-only signal reaches p_unit under the flat engine", {
   expect_lt(r$p_unit, 0.05)
 })
 
-## ---- E4: user polarity merges with the bundled table -----------------------
+## ---- user polarity merges with the bundled table -----------------------
 
 test_that("E4: a one-gene user table no longer strips every other gene", {
   probes <- c("cgA1", "cgA2")
@@ -107,7 +107,7 @@ test_that("E4: a one-gene user table no longer strips every other gene", {
   expect_true(is.finite(a$w_g[a$gene == "FKBP5"]))     # bundled fills
 })
 
-## ---- E5: the EB signal fraction responds to the data ------------------------
+## ---- the EB signal fraction responds to the data ------------------------
 
 test_that("E5: lfdr is high on pure noise and low on planted signal", {
   set.seed(1)
@@ -119,7 +119,7 @@ test_that("E5: lfdr is high on pure noise and low on planted signal", {
   expect_gt(stats::median(l1[1:320]), 0.8)             # nulls stay incredible
 })
 
-## ---- E6: omnibus p is invariant to row layout ------------------------------
+## ---- omnibus p is invariant to row layout ------------------------------
 
 test_that("E6: block-contiguous and interleaved layouts give one answer", {
   set.seed(2); n <- 84
@@ -141,7 +141,7 @@ test_that("E6: block-contiguous and interleaved layouts give one answer", {
   expect_lt(abs(r1$p_perm - r2$p_perm), 0.12)
 })
 
-## ---- E7: the Johnson-Neyman region lands on the right side -----------------
+## ---- the Johnson-Neyman region lands on the right side -----------------
 
 test_that("E7: strong main effect + weak interaction reports BETWEEN", {
   set.seed(3); n <- 300
@@ -166,7 +166,7 @@ test_that("E7: strong main effect + weak interaction reports BETWEEN", {
   }
 })
 
-## ---- E8: mediate refuses the silent Alpha substitution ---------------------
+## ---- mediate refuses the silent Alpha substitution ---------------------
 
 test_that("E8: a custom cascade or CSV path is refused, not substituted", {
   d <- data.frame(y = stats::rnorm(40))
@@ -178,7 +178,7 @@ test_that("E8: a custom cascade or CSV path is refused, not substituted", {
     "will not silently substitute")
 })
 
-## ---- E10: the batch --------------------------------------------------------
+## ---- the batch --------------------------------------------------------
 
 test_that("E10: minP under the combined engine is refused in dmsa_change", {
   expect_error(dmsa_change(correction = "minP"),
@@ -247,7 +247,7 @@ test_that("E5 guard: symmetric two-sided signal is a safe fallback", {
   expect_null(l)
 })
 
-## ---- second-level Westfall-Young minP (PI-approved 2026-08-29) ------------
+## ---- second-level Westfall-Young minP ------------
 ## p_union_exact: exact family-wise p for the any-lens union claim, calibrated
 ## from the same permutation stream; attr union_null_min carries the null
 ## family-best distribution; mean(union_null_min < alpha) is the realized
@@ -283,7 +283,7 @@ test_that("dmsa_triangulate returns a coherent second-level union calibration", 
   ## realized FWER of the any-lens rule at .05, from the same stream
   fw <- mean(Mb < .05, na.rm = TRUE)
   expect_true(fw >= 0 && fw <= 1)
-  ## family-corrected omnibus (PI-approved): present, never beats its own
+  ## family-corrected omnibus: present, never beats its own
   ## raw omnibus, monotone in it, with its own calibration distribution
   expect_true("p_omnibus_adj" %in% names(r))
   expect_true(all(is.finite(r$p_omnibus_adj[ok])))

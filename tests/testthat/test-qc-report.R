@@ -1,4 +1,4 @@
-## Spec 53: report failures are RECORDED, never swallowed.
+## report failures are RECORDED, never swallowed.
 ##
 ## Thirteen places in the report used tryCatch(..., error = function(e) NULL):
 ## a component that failed simply vanished, and a reader could not tell

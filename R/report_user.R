@@ -20,7 +20,7 @@
 # ensemble_pctile is reported as context, never as a hit.
 # ============================================================================
 
-## Spec 50: `frame$outcome_type` carries one family per outcome when the frame
+## `frame$outcome_type` carries one family per outcome when the frame
 ## declares several. A single-outcome frame still stores the bare string, so
 ## this accessor reads both shapes and always answers for the outcome in hand.
 .rp_otype <- function(frame, oc) {
@@ -66,8 +66,8 @@
   b <- Bh[fi, ]; se <- sqrt(s2 * XtXi[fi, fi])
   ## nominal two-sided per-probe p from the SAME fit the panel's b/se come
   ## from. The locus figure greys probes above alpha so a reader can see at a
-  ## glance that a gene-level hit need not rest on any single CpG (PI,
-  ## 2026-08-29). Nominal, not adjusted: an adjusted probe p almost never
+  ## glance that a gene-level hit need not rest on any single CpG.
+  ## Nominal, not adjusted: an adjusted probe p almost never
   ## fires, which would grey every probe of a gene selected precisely because
   ## its CpGs agree.
   list(b = b, se = se,
@@ -97,7 +97,7 @@
   r$fwer_realized <- if (length(.mb) && any(is.finite(.mb)))
     mean(.mb < frame$alpha, na.rm = TRUE) else NA_real_
   ## the null false-alarm rate of ordinary BH at the naming level in THIS
-  ## family (PI ruling 2026-10-15): the naming rule itself is calibrated to
+  ## family: the naming rule itself is calibrated to
   ## fire in a fraction fdr of null families; this shows what the uncalibrated
   ## BH would have done under the family's measured dependence
   .qm <- attr(r, "unit_null_qmin")
@@ -737,7 +737,7 @@
 ## dmsa_report() call rather than once per table.
 .rp_env <- new.env(parent = emptyenv())
 
-## ---- spec 53: report QC ledger ---------------------------------------------
+## ---- report QC ledger ---------------------------------------------
 ## A report component that fails must not become a hole. Every place where a
 ## component used to be swallowed by tryCatch(..., error = function(e) NULL)
 ## now goes through .rp_try(): the failure is RECORDED (component, where,
@@ -913,10 +913,10 @@
 }
 
 ## ---- the overview figure per outcome --------------------------------------
-## Spec 29-38 (2026-08-29): the overview obeys FIGURE RULES instead of
+## The overview obeys FIGURE RULES instead of
 ## growing without bound. One panel PER SYSTEM, each in that system's own
 ## accent colour; at most 40 units per panel, further units paginated into
-## _p2, _p3, ... files; units whose calibrated q (re-ruled 2026-10-15) falls below
+## _p2, _p3, ... files; units whose calibrated q falls below
 ## twice the FDR level get a light background band so near-threshold rows catch the eye
 ## without claiming significance. Returns every file written.
 .rp_fig_overview <- function(frame, res, oc, file) {
@@ -933,8 +933,8 @@
   ## everything in this panel is keyed to ONE statistic - the best lens's
   ## family-adjusted p, which is the naming rule (the dots ARE the per-lens
   ## adjusted p's, so a dot left of the alpha line and a bold label and a
-  ## shaded row now all say the same thing; PI, 2026-08-29). Re-ruled
-  ## 2026-10-15: the naming statistic is the dependence-calibrated q, drawn
+  ## shaded row now all say the same thing). Since 0.99.19
+  ## the naming statistic is the dependence-calibrated q, drawn
   ## as a black diamond against the FDR line; order, bold and shading follow
   ## it. The three coloured dots stay as the pre-registered any-lens view.
   r0$.lens_adj <- pmin(r0$p_coherence_adj, r0$p_composite_adj,
@@ -958,7 +958,7 @@
       ttl <- sprintf("%s - %s%s", .lab(frame, oc), sysnm,
                      if (length(pages) > 1L)
                        sprintf(" (%d of %d)", pg, length(pages)) else "")
-      ## no explanatory subtitle (PI, 2026-08-29): the visual codes are
+      ## no explanatory subtitle: the visual codes are
       ## defined once in summary.md; the figure carries only its title
       head <- .rp_head(c(4.2, 11, 3.4, 5.5), ttl, "", sub_cex = .6)
       graphics::plot(NA, xlim = c(0.002, 1.3), ylim = c(.4, n + .6),
@@ -1012,7 +1012,7 @@
   s <- frame$sets[[as.character(sid)]]
   gmap <- s$map[s$map$gene == gene, , drop = FALSE]
   if (!nrow(gmap)) return(invisible(NULL))
-  ## spec 52: ONE estimator for the figure and the test. The gene test pooled
+  ## ONE estimator for the figure and the test. The gene test pooled
   ## per-probe fits of the WINSORISED, STANDARDISED, covariate-adjusted (and,
   ## when a random intercept was declared, RI-transformed) probe on the term;
   ## those b/se are what the panel draws when the engine handed them over
@@ -1101,12 +1101,13 @@
     ## "auto" (the default): the exon/TSS model is fetched for NAMED genes
     ## only - this function is only ever called for them - and a failed
     ## fetch degrades to the bare coordinate axis with a message instead of
-    ## quietly dropping the exon view (PI, 2026-08-29)
-    .gerr <- NULL
+    ## quietly dropping the exon view
     .g <- tryCatch(dmsa_gene_model(gene, quiet = TRUE),
-                   error = function(e) { .gerr <<- conditionMessage(e); NULL })
+                   error = function(e) e)
+    .gerr <- NULL
+    if (inherits(.g, "error")) { .gerr <- conditionMessage(.g); .g <- NULL }
     if (is.null(.g) || (is.data.frame(.g) && !nrow(.g))) {
-      ## spec 53: a missing exon model is a recorded fallback, not a hole
+      ## a missing exon model is a recorded fallback, not a hole
       .rp_qc_note("locus: gene model (Ensembl)",
                   .gerr %||% "fetch returned no model", outcome = oc,
                   level = "gene", unit = gene, severity = "fell back",
@@ -1122,7 +1123,7 @@
     frame$gene_models          # NULL, or a table the caller built once
   if (is.data.frame(gm) && "gene" %in% names(gm))
     gm <- gm[gm$gene == gene, , drop = FALSE]
-  ## A NAMED gene's locus panel MUST be printed (PI, 2026-08-29): the full
+  ## A NAMED gene's locus panel MUST be printed: the full
   ## panel (gene model, genomic coordinates) is attempted first; if any of
   ## that layered context fails to draw, the panel falls back to the bare,
   ## always-drawable form - probes evenly spaced, no model - rather than
@@ -1165,32 +1166,35 @@
 ## cohort at B = 1999 across 19 systems runs 35 minutes. A bar is not a nicety
 ## at that length, it is the difference between "working" and "hung".
 ##
-## Both are OFF outside an interactive session by default. A progress bar
-## writes carriage returns, which turn a piped log into unreadable soup, and a
-## package that makes NOISE during R CMD check or a testthat run is a package
-## people learn to mute. interactive() is TRUE at the console and FALSE under
-## Rscript, check and testthat, which is exactly the line wanted.
+## The bar is OFF outside an interactive session by default: it writes
+## carriage returns, which turn a piped log into unreadable soup.
+## interactive() is TRUE at the console and FALSE under Rscript, check and
+## testthat. The completion sound is OFF by default everywhere; a user asks
+## for it with beep = TRUE.
 .rp_bar <- function(total, on = TRUE) {
   noop <- list(tick = function(n = 1L) invisible(NULL),
                msg  = function(...) invisible(NULL),
                done = function() invisible(NULL))
   if (!isTRUE(on) || !is.finite(total) || total < 1) return(noop)
   pb <- utils::txtProgressBar(min = 0, max = total, style = 3, width = 42)
-  i <- 0L; shut <- FALSE
+  st <- new.env(parent = emptyenv())
+  st$i <- 0L; st$shut <- FALSE
   list(
     tick = function(n = 1L) {
-      i <<- min(i + n, total); utils::setTxtProgressBar(pb, i); invisible(NULL)
+      st$i <- min(st$i + n, total); utils::setTxtProgressBar(pb, st$i)
+      invisible(NULL)
     },
     ## print a line without leaving the bar half-drawn above it
     msg = function(...) {
-      cat("\n"); message(...); utils::setTxtProgressBar(pb, i); invisible(NULL)
+      cat("\n"); message(...); utils::setTxtProgressBar(pb, st$i)
+      invisible(NULL)
     },
     ## idempotent: the run closes the bar before its final message, and the
     ## on.exit handler closes it again on any exit path. Closing twice would
     ## print a stray newline into the middle of the summary.
     done = function() {
-      if (shut) return(invisible(NULL))
-      shut <<- TRUE
+      if (st$shut) return(invisible(NULL))
+      st$shut <- TRUE
       utils::setTxtProgressBar(pb, total); close(pb); invisible(NULL)
     })
 }
@@ -1259,9 +1263,9 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
   t_start <- Sys.time()
   ## report argument wins, then the frame's declared value, then the default
   if (is.null(progress)) progress <- frame$progress %||% interactive()
-  if (is.null(beep))     beep     <- frame$beep     %||% interactive()
+  if (is.null(beep))     beep     <- frame$beep     %||% FALSE
   outdir <- frame$outdir
-  ## spec 54: never silently replace an earlier analysis. A DMSA report is a
+  ## never silently replace an earlier analysis. A DMSA report is a
   ## scientific artefact; overwriting one without saying so destroys the record
   ## a result was read from. Presence is judged by DMSA's own output shape, so
   ## an unrelated directory the user happens to point at is not misread.
@@ -1303,8 +1307,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     ## response of the moderated model (frame_role = "predictor": oc ~ S x
     ## mod). Under frame_role = "outcome" the model is S ~ oc x mod - the
     ## TONE SCORE is the response, and a two-level oc on the right-hand
-    ## side is an ordinary group contrast, so refusing it was wrong (PI's
-    ## pills x sex battery, 2026-08-29).
+    ## side is an ordinary group contrast, so refusing it was wrong.
     .bad <- Filter(function(oc) .rp_otype(frame, oc) != "gaussian",
                    frame$outcome)
     if (length(.bad))
@@ -1315,23 +1318,23 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
            "No report was written.", call. = FALSE)
   }
   all_res <- list(); mod_res <- list(); shape_rows <- list()
-  ## spec 52: the per-probe fits each gene test was built from (one
+  ## the per-probe fits each gene test was built from (one
   ## data.frame per outcome x system), so the locus panel draws the
   ## test's own numbers; and the rows every locus panel actually drew
   probe_fits <- list(); locus_rows <- list()
-  .rp_qc_reset()   # spec 53: fresh ledger per run
+  .rp_qc_reset()   # fresh ledger per run
   sys_skip <- FALSE   # set when the system level is skipped for missing polarity
   bar <- .rp_bar(.rp_work(frame, levels_on) + 2L, on = progress)
   on.exit({ try(bar$done(), silent = TRUE); .rp_beep(beep) }, add = TRUE)
 
   for (oc in frame$outcome) {
-    .oty <- .rp_otype(frame, oc)   # spec 50: this outcome's declared family
+    .oty <- .rp_otype(frame, oc)   # this outcome's declared family
     if (frame$moderation) {
       ## composite-only, per spec: interactions ride the composite lens
       ## (families validated for every outcome before the loop).
-      ## MODERATION NO LONGER REPLACES THE MAIN ANALYSIS (PI, 2026-08-29:
-      ## a moderation run produced no system/module/gene results or
-      ## figures at all): the moderated battery runs IN ADDITION to the
+      ## MODERATION NO LONGER REPLACES THE MAIN ANALYSIS (a moderation run
+      ## once produced no system/module/gene results or figures at all):
+      ## the moderated battery runs IN ADDITION to the
       ## main triangulation, so one report carries both. The price is
       ## runtime - both batteries permute.
       for (lv in intersect(levels_on, c("system", "gene", "module", "probe"))) {
@@ -1395,7 +1398,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
         sys_skip <- TRUE
         bar$tick()
       } else {
-      ## spec 44: the declared chip reaches EVERY level. `.report_gene_level()`
+      ## the declared chip reaches EVERY level. `.report_gene_level()`
       ## has always passed it, so gene, module and probe were fitted with the
       ## chip random intercept while the system level - the headline - was
       ## fitted without it, from the same frame and the same declaration. The
@@ -1454,7 +1457,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
 
   RES <- if (length(all_res)) do.call(rbind, all_res) else NULL
   if (!is.null(RES)) {
-    ## spec 27: EACH LENS GETS ITS OWN SURVIVOR FLAG. Each per-lens adjusted p
+    ## EACH LENS GETS ITS OWN SURVIVOR FLAG. Each per-lens adjusted p
     ## is maxT/minP-controlled within its own lens family, so each flag is an
     ## honest within-lens claim; any_lens_hit and n_lenses_hit summarise them.
     .hit <- function(z) is.finite(z) & z < frame$alpha & RES$n_probes > 0
@@ -1464,7 +1467,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     RES$n_lenses_hit <- RES$selected_coherence + RES$selected_composite +
                         RES$selected_diffuse
     RES$any_lens_hit <- RES$n_lenses_hit > 0L
-    ## E2 RE-RULED (2026-08-29, second PI ruling, after simulation): a unit is
+    ## a unit is
     ## NAMED by the ANY-LENS rule - some lens's family-adjusted p below alpha
     ## - exactly as the MS states and pre-registers ("survives its family
     ## correction on the lens built for its structure"). The realized
@@ -1473,10 +1476,10 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     ## undermine_naming*.R). Every EXACT-alpha alternative (the joint max
     ## statistic, continuous ACAT, Stouffer, hybrids) costs ~10 power points
     ## in every simulated regime - the extra power IS the disclosed
-    ## inflation, and the PI ruled for power with disclosure. p_unit_adj (the
+    ## inflation, and the package chooses power with disclosure. p_unit_adj (the
     ## exact joint union test) stays computed and printed beside every named
     ## unit as the honesty line, but no longer gates.
-    ## RE-RULED (PI, 2026-10-15; ERRCTL_DECISION_v2.md). The any-lens rule
+    ## The any-lens rule
     ## above stays computed and is reported beside the naming rule as the
     ## PRE-REGISTERED rule (`prereg_any_lens`), but it no longer names. On the
     ## pre-registered single engine its coherence lens corrects RAW statistics,
@@ -1493,13 +1496,13 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     .fdr <- frame$fdr %||% .10
     RES$selected <- is.finite(RES$q_unit_dep) & RES$q_unit_dep <= .fdr &
       RES$n_probes > 0
-    ## the EXACT-CONFIRMED badge (re-ruled 2026-10-15): a named unit whose
+    ## the EXACT-CONFIRMED badge: a named unit whose
     ## joint union test - the max over the three standardised lenses,
     ## family-corrected on the same stream (p_unit_adj) - also clears alpha
     ## carries an exact, balanced family-wise claim on top of its FDR naming.
     RES$exact_confirmed <- RES$selected &
       is.finite(RES$p_unit_adj) & RES$p_unit_adj < frame$alpha
-    ## the OMNIBUS-CONFIRMED badge (PI-approved 2026-08-29): the
+    ## the OMNIBUS-CONFIRMED badge: the
     ## family-corrected ACAT omnibus defends against BOTH multiplicities
     ## (cross-lens by the ACAT combination, cross-gene by permutation minP
     ## on the same stream) and rewards cross-lens agreement - the signal
@@ -1597,7 +1600,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       gl <- RES[RES$level == "gene", , drop = FALSE]
       if (nrow(gl[gl$outcome == oc, ])) {
         fp <- file.path(outdir, "figures", paste0("overview_", oc))
-        ## spec 29-38: one panel per system, paginated at 40 units - the
+        ## one panel per system, paginated at 40 units - the
         ## function returns every file it actually wrote
         .ovf <- .rp_fig_overview(frame, gl, oc, fp)
         if (length(.ovf)) figs <- c(figs, .ovf)
@@ -1610,7 +1613,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
           figs <- c(figs, paste0(mp, ".", frame$plot_type))
       }
     }
-    ## EVERY named gene gets its locus panel (PI, 2026-08-29). .rp_fig_locus
+    ## EVERY named gene gets its locus panel. .rp_fig_locus
     ## falls back to the bare panel on any failure of the full one; a gene
     ## that still could not be drawn is collected here and NAMED in
     ## summary.md, so a missing figure is a stated fact, never a hole.
@@ -1749,7 +1752,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                               frame$type))
       tabs <- c(tabs, file.path(outdir, "tables", "shape"))
     }
-    ## spec 52: the numbers every locus panel drew, so figure and test can
+    ## the numbers every locus panel drew, so figure and test can
     ## be audited against each other row by row
     if (length(locus_rows)) {
       .lr <- do.call(rbind, locus_rows); rownames(.lr) <- NULL
@@ -1757,14 +1760,14 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                        row.names = FALSE)
       tabs <- c(tabs, file.path(outdir, "tables", "locus_probes"))
     }
-    ## spec 40: per-gene polarity status behind every system score
+    ## per-gene polarity status behind every system score
     .pa_t <- .rp_polarity_audit(frame)
     if (!is.null(.pa_t) && isTRUE(attr(.pa_t, "has_polarity"))) {
       utils::write.csv(.pa_t, file.path(outdir, "tables", "polarity_audit.csv"),
                        row.names = FALSE)
       tabs <- c(tabs, file.path(outdir, "tables", "polarity_audit"))
     }
-    ## spec 53: the QC ledger is ALWAYS written when tables are on - a
+    ## the QC ledger is ALWAYS written when tables are on - a
     ## header-only file states "nothing failed" as plainly as rows state
     ## what did. Written here, after every figure and table above it.
     utils::write.csv(.rp_qc_rows(),
@@ -1778,7 +1781,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       ## under-reported the table count by one in every run that produced it
       tabs <- c(tabs, file.path(outdir, "tables", "probes"))
     }
-    ## spec 17: on the pair path, every report carries the FULL pair ledger -
+    ## on the pair path, every report carries the FULL pair ledger -
     ## every discovered CpG x gene pair, used or not, with its reason. This is
     ## the table that makes a silent drop impossible: a gene that lost all of
     ## its evidence is visible here even when nothing else mentions it.
@@ -1790,7 +1793,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     }
     ## the ANALYSIS SET: the probes actually tested, annotated, one row per
     ## CpG x gene pair - the supplement table a paper needs and the file a
-    ## user validates the selection against (PI, 2026-08-29). The ledger
+    ## user validates the selection against. The ledger
     ## above additionally holds every pair NOT used; this one is only what
     ## entered the analysis. Both paths (pair and bundled) get it.
     tryCatch({
@@ -1871,7 +1874,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     } else if (!is.null(RES)) {
       hits <- RES[RES$selected & RES$level == "gene", , drop = FALSE]
       .fdr <- frame$fdr %||% .10
-      ## the naming rule (PI ruling 2026-10-15): dependence-calibrated BH on
+      ## the naming rule: dependence-calibrated BH on
       ## the unit p within each level-local family. The carrying lens is still
       ## stated, the exact balanced union test (p_unit_adj) rides along as the
       ## family-wise badge, and the pre-registered any-lens rule is reported
@@ -1953,7 +1956,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
             paste(locus_fail, collapse = "; ")))
       }
 
-      ## GENE RESULTS are stated even when nothing survives (PI, 2026-08-29):
+      ## GENE RESULTS are stated even when nothing survives:
       ## a summary that jumps from "no survivors" to the module table leaves
       ## the reader with no idea what the genes DID. Top of each system's
       ## family by the naming statistic, with the full table's location.
@@ -1970,7 +1973,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
           if (isTRUE(frame$tables))
             paste0(" The exact CpGs tested per gene, with their annotation, ",
                    "are in `tables/analysis_set.csv`.") else ""), "")
-        ## ONE bar everywhere (PI, 2026-08-29; statistic re-ruled 2026-10-15):
+        ## ONE bar everywhere:
         ## the table is ordered by the SAME statistic that names a finding -
         ## the dependence-calibrated q. Bold = named. The pre-registered
         ## any-lens column (best lens's family-adjusted p) sits beside it, and
@@ -2035,7 +2038,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       }
       sysr <- RES[RES$level == "system", , drop = FALSE]
       ## the system line leads with the SAME naming statistic as every other
-      ## level (re-ruled 2026-10-15: the calibrated q), with the
+      ## level, with the
       ## pre-registered best-lens adjusted p beside it; the star marks
       ## naming, and the raw omnibus is labelled raw so it cannot read as
       ## the verdict
@@ -2055,13 +2058,13 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                       collapse = "; ")))
       }
     }
-    ## spec 40: say what the system tone was built from - a system score
+    ## say what the system tone was built from - a system score
     ## from 30 of 41 testable genes must not read like one from 41
     .pa <- .rp_polarity_audit(frame)
     if (!is.null(.pa) && isTRUE(attr(.pa, "has_polarity")) &&
         "system" %in% levels_on && !sys_skip) {
       md <- c(md, "", sprintf(paste0(
-        "System-level composition (spec 40): %s. A gene with unresolved ",
+        "System-level composition: %s. A gene with unresolved ",
         "polarity has no curated activation sign and is weighted 0 in the ",
         "system score - it is NOT assumed +1; it simply does not contribute. ",
         "Full per-gene status: tables/polarity_audit.csv."),
@@ -2242,7 +2245,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                 if (mm < 1) sprintf("%d s", round(mm * 60)) else
                   sprintf("%.1f min", mm),
                 if (!is.null(frame$pilot)) frame$pilot$eta_minutes else NA) })
-    ## spec 53: report QC - every component that failed or fell back, named,
+    ## report QC - every component that failed or fell back, named,
     ## so an absent section is never mistaken for "not applicable"
     .qc <- .rp_qc_rows()
     md <- c(md, "", "## Report QC", "",
@@ -2302,12 +2305,11 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                   if (frame$summary) ", summary.md" else ""))
   .qc_final <- .rp_qc_rows()
   if (nrow(.qc_final))
-    message(sprintf(paste0("  %d report component(s) failed or fell back - ",
-                           "see tables/qc_report.csv%s (the analysis itself ",
-                           "is unaffected)"),
-                    nrow(.qc_final),
-                    if (frame$summary) " and the 'Report QC' section of summary.md"
-                    else ""))
+    message("  ", nrow(.qc_final), " report component(s) failed or fell ",
+            "back - see tables/qc_report.csv",
+            if (frame$summary) " and the 'Report QC' section of summary.md"
+            else "",
+            " (the analysis itself is unaffected)")
 
   structure(list(results = RES, moderation = MOD, shape = SHAPE,
                  probes = probe_res, qc = .rp_qc_rows(),
@@ -2389,7 +2391,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
 }
 
 ## the system-level frame: all chosen systems' probes, units = system,
-## spec 40: what the system-level tone is actually built from. Per analysed
+## what the system-level tone is actually built from. Per analysed
 ## system: the testable genes, how many carry a signed polarity, how many
 ## are explicitly off-axis (w_g = 0) and how many are UNRESOLVED (no entry,
 ## or NA) - those last are weighted 0 by .rp_system_frame() and therefore
@@ -2424,7 +2426,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
 ## alignment weighted by curated polarity where available
 .rp_system_frame <- function(frame) {
   mp <- frame$map
-  ## spec 39/40: POLARITY COMES FROM THE ACTIVE REFERENCE, never unconditionally
+  ## POLARITY COMES FROM THE ACTIVE REFERENCE, never unconditionally
   ## from Alpha. Calling alpha_polarity() here meant a user analysing their own
   ## reference silently had Project Alpha's gene-to-system signs applied to
   ## THEIR genes wherever the symbols happened to collide - a wrong adjustment
@@ -2496,7 +2498,7 @@ print.dmsa_report <- function(x, ...) {
                 tp$p_composite_adj))
     ## one line per DISTINCT survivor: a probe that also survives as its
     ## gene's or module's only member used to print three near-identical
-    ## lines with a cryptic "[= cgX]" tail (PI, 2026-08-29)
+    ## lines with a cryptic "[= cgX]" tail
     .dk <- paste(mh$unit, mh$outcome)
     for (i in which(!duplicated(.dk))) {
       .nlv <- sum(.dk == .dk[i])
@@ -2610,7 +2612,7 @@ print.dmsa_report <- function(x, ...) {
     lv <- .rp_level_names(frame, oc)
     ## with declared labels the coded values ride along in brackets so the
     ## sentence is self-verifying against the data ("taking pills [1] ...
-    ## than not taking pills [0]" - PI, 2026-08-29); without labels the
+    ## than not taking pills [0]"); without labels the
     ## fallback names already carry the values, so no brackets are added
     if (isTRUE(attr(lv, "custom")) && !is.null(k) && !is.na(k$lo)) {
       lv <- c(sprintf("%s [%s]", lv[1], k$lo),
@@ -2931,8 +2933,8 @@ print.dmsa_report <- function(x, ...) {
   .bin <- !is.null(.k_oc) && identical(.k_oc$kind, "binary") &&
           !is.na(.k_oc$hi)
   ## belt: a frame object built by an OLDER dmsa installation can carry a
-  ## stale outcome_kind (the PI's pills battery drew the linear display for
-  ## a 0/1 outcome exactly this way) - so the two-level check is repeated
+  ## stale outcome_kind (a linear display was once drawn for a 0/1
+  ## outcome exactly this way) - so the two-level check is repeated
   ## on the data itself
   if (!.bin) {
     .uoc <- if (is.numeric(d[[oc]]))
@@ -2944,8 +2946,8 @@ print.dmsa_report <- function(x, ...) {
     }
   }
   if (.bin) {
-    ## a two-level outcome gets a LOGISTIC display (PI, 2026-08-29: "the
-    ## slope figure should predict likelihood"): same formula, binomial
+    ## a two-level outcome gets a LOGISTIC display (the slope figure
+    ## should predict likelihood): same formula, binomial
     ## family, so panel 1 draws probability curves and panel 2 log-odds
     ## slopes. The TESTED statistic is unchanged - the permutation-
     ## calibrated linear product; this fit is the figure's display model.
@@ -3020,7 +3022,7 @@ print.dmsa_report <- function(x, ...) {
   ## a TWO-LEVEL moderator (sex coded 1/2, a 0/1 group) gets two lines at
   ## its actual levels - the quantile ladder would draw a third line at an
   ## impossible middle value (sex = 1.5) - labelled by mod_levels when
-  ## declared (PI, 2026-08-29)
+  ## declared
   .u2 <- sort(unique(mcv[is.finite(mcv)]))
   if (length(.u2) == 2L) {
     slev <- .u2
@@ -3031,7 +3033,7 @@ print.dmsa_report <- function(x, ...) {
 
   pal <- .rp_pal(frame, 6); LO <- pal[1]; MI <- pal[3]; HI <- pal[5]
   .lcols <- if (length(slev) == 2L) c(LO, HI) else c(LO, MI, HI)
-  ## a TWO-LEVEL moderator draws ONE panel (PI ruling below), so the device
+  ## a TWO-LEVEL moderator draws ONE panel, so the device
   ## is narrowed accordingly instead of stretching one panel to full width
   .mod2lvl <- length(unique(mcv[is.finite(mcv)])) == 2L && !curved
   fp <- .rp_dev(frame, file, width = if (.mod2lvl) 6.8 else 10.5,
@@ -3065,7 +3067,7 @@ print.dmsa_report <- function(x, ...) {
   .tf <- .rp_fit(.ttl0, cex = .8)
   .sf <- .rp_fit(.sub0, cex = .62)
   .top <- 0.9 + 0.95 * (length(.tf$lines) - 1L) + 0.75 * length(.sf$lines)
-  ## a TWO-LEVEL moderator gets NO second panel at all (PI, 2026-08-29): a
+  ## a TWO-LEVEL moderator gets NO second panel at all: a
   ## significant interaction means, by definition, that the two slopes
   ## differ - each level's slope and its significance are stated in the
   ## legend of the one panel instead
@@ -3193,7 +3195,7 @@ print.dmsa_report <- function(x, ...) {
                     "b and p are in the legend.") else ""))
 
     ## ---- panel 2: Johnson-Neyman -----------------------------------------
-    ## no second panel for a TWO-LEVEL moderator (PI ruling): the per-level
+    ## no second panel for a TWO-LEVEL moderator: the per-level
     ## slopes and their p-values live in the first panel\'s legend
     if (.mod2lvl) next
     rng <- range(mcv, na.rm = TRUE)
@@ -3706,9 +3708,9 @@ print.dmsa_report <- function(x, ...) {
   c(out, .rp_shape_report(frame, SHAPE, n_used), .rp_column_glossary(frame))
 }
 
-## spec 26/28: what every statistic column in tables/units.csv IS, which
+## what every statistic column in tables/units.csv IS, which
 ## multiplicity it is corrected for, and - the point - whether it NAMES a
-## finding. Re-ruled 2026-10-15: only the dependence-calibrated q names; the
+## finding. Since 0.99.19 only the dependence-calibrated q names; the
 ## pre-registered any-lens rule is reported beside it; the union and omnibus
 ## tiers confirm; everything else is synthesis a reader may quote but must
 ## not mistake for a verdict.

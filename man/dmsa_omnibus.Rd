@@ -17,7 +17,10 @@ dmsa_omnibus(data, Y, design, beta_input = TRUE, B = 999, seed = 1L)
 
 \item{B}{Permutations.}
 
-\item{seed}{RNG seed.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 }
 \value{
 A list with the pooled statistic, the permutation p-value, and an

@@ -216,7 +216,7 @@ test_that("family-block exchange permutation and cluster bootstrap run", {
     "cannot be combined")
 })
 
-## E14 (2026-09-02, PI ruling): the Freedman-Lane pivot is the errors-in-
+## the Freedman-Lane pivot is the errors-in-
 ## variables sandwich, not the plain-OLS rss on a corrected coefficient.
 test_that("E14: the FL pivot is the EIV sandwich and reduces to OLS for observed regressors", {
   set.seed(14)
@@ -250,8 +250,8 @@ test_that("E14: the FL pivot is the EIV sandwich and reduces to OLS for observed
   expect_gt(abs(fl2$b), abs(coef(lm(Y ~ Xe + W))[["Xe"]]) * 1.05)
 })
 
-## E15 (2026-09-03, PI ruling): the default pivot is the heteroscedasticity-
-## consistent EIV sandwich; E16: an empty reduced model is fitted as zero.
+## the default pivot is the heteroscedasticity-
+## consistent EIV sandwich; an empty reduced model is fitted as zero.
 test_that("E15: the HC pivot is HC0 for observed regressors, the EIV score sandwich with error, and the default", {
   set.seed(115)
   n <- 150
@@ -291,7 +291,7 @@ test_that("E15/E16: strata restrict the exchange, blocks must nest in strata, em
   n <- 120; X <- rnorm(n); Y <- .3 * X + rnorm(n)
   D <- scale(cbind(X = X, y = Y), scale = FALSE)
   mm <- dmsa:::.med_moments(D, voffset = numeric(0), products = list(), n = n)
-  ## E16: one predictor, no covariates - the reduced model is empty
+  ## one predictor, no covariates - the reduced model is empty
   fl <- dmsa:::.med_fl(D, mm$S, "X", "y", "X", n, B = 49L, Sobs = mm$Sobs)
   expect_true(is.finite(fl$p)); expect_lt(fl$p, .05)
   ## strata + blocks: each block inside one stratum -> runs; a block across strata -> refused

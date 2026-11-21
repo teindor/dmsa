@@ -61,7 +61,10 @@
 #' @param alpha Level for every family, propagated to children that pass.
 #' @param B Permutations.
 #' @param winsor Passed to \code{dmsa_scores()}.
-#' @param seed Optional integer.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @param gate Which arm(s) to run: \code{"both"} (default), \code{"sparse"}
 #'   (survivors descend one unit at a time), or \code{"dense"} (a surviving
 #'   family descends whole).
@@ -93,7 +96,7 @@ dmsa_gate <- function(data, M, map, alignment, formula, term, roots,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   data <- as.data.frame(data); M <- as.matrix(M)

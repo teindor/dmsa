@@ -55,17 +55,21 @@ dmsa_concordance(
 snapshot otherwise), \code{"alpha"}, \code{"cpgdirection"} or a map.}
 
 \item{composite_rel}{the fixed reliability of gene and module composites
-and of a system whose ladder ends at the single rung (PI ruling .70).}
+and of a system whose ladder ends at the single rung (default .70).}
 
 \item{B}{permutations of the surface and exposure tests.}
 
 \item{NP}{re-pairings of step 0.}
 
-\item{seed}{seed of the stream.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 
 \item{min_module_probes, module_weights, module_score, anchor}{the module
-tone builder (\code{module_score = "majority"} is the v12 tone of the
-2026i proofs of concept; \code{"aligned"} the package rule).}
+tone builder (\code{module_score = "majority"}, the default, scores the
+module's majority-direction probes; \code{"aligned"} is the
+direction-weighted expected score).}
 
 \item{map_level}{\code{"full"} or \code{"confidence"}.}
 
@@ -86,8 +90,9 @@ the two partners' scores against pseudo-couples re-paired WITHIN
 stream, so maxT within the level-local family and the tree-wide
 \code{p_tree} come from the same draws. \code{batch} has no default: when
 the partners of a couple share a processing batch, a null that ignores it
-names batch as concordance (Alpha 2026i: the oxytocin "tone concordance"
-was plate). Pass \code{batch = FALSE} to declare that no batch is shared.
+names batch as concordance (in Project Alpha an apparent oxytocin "tone
+concordance" was the processing plate). Pass \code{batch = FALSE} to
+declare that no batch is shared.
 }
 \details{
 With \code{outcome}: per unit at every level, the dyadic response

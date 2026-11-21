@@ -62,7 +62,7 @@
 dmsa_lfdr <- function(z, prior_odds_multiplier = 1, min_n = 50L) {
   z <- as.numeric(z)
   if (length(z) < min_n || stats::sd(z) == 0) return(NULL)
-  ## E5 fix (2026-08-29, PI-approved). The old estimator read the mass
+  ## Fix. The old estimator read the mass
   ## between the sample's OWN quartiles - which is 0.5 by definition of
   ## quartiles - so pi0 was 1.0 whatever the data and the whole EB arm ran
   ## with a hard-coded ~1% signal prior, deaf to the data.
@@ -81,7 +81,7 @@ dmsa_lfdr <- function(z, prior_odds_multiplier = 1, min_n = 50L) {
   .tf <- 1.5
   ## sd of a normal truncated at +/- 1.5 sd understates sigma by this factor
   .corr <- sqrt(1 - 2 * .tf * stats::dnorm(.tf) / (2 * stats::pnorm(.tf) - 1))
-  for (.it in 1:3) {
+  for (.it in seq_len(3)) {
     core <- z[abs(z - delta) <= .tf * sigma0]
     if (length(core) < min_n / 2) break
     delta <- stats::median(core)
@@ -92,7 +92,7 @@ dmsa_lfdr <- function(z, prior_odds_multiplier = 1, min_n = 50L) {
   half <- stats::qnorm(.75) * sigma0
   centre <- mean(z >= delta - half & z <= delta + half)
   pi0 <- min(1, max(.5, centre / .5))
-  ## E5 undermining (2026-08-29): the two-group model assumes a GAUSSIAN
+  ## Why: the two-group model assumes a GAUSSIAN
   ## null, and a heavy-tailed null (kurtosis, not signal) is read as signal -
   ## under a pure t5 null the selection arm called false units in 80-100% of
   ## simulated runs. Kurtosis has a signature real signal rarely has: BOTH

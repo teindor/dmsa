@@ -247,7 +247,7 @@ test_that("the adapter's live call is 1-on-1 with cpgdirection >= 2.5", {
   expect_true(ox$usable)
 })
 
-## ---- probe-QC note scoped to the frame (PI ruling, 2026-08-29) ------------
+## ---- probe-QC note scoped to the frame ------------
 ## The exclusion count must answer "of the systems I am analysing", not "of
 ## everything in the file". Injected tables carry the excluded CpGs' own
 ## mapping through attr qc_excluded_pairs; without it the note states the

@@ -1,4 +1,4 @@
-## E17 (PI ruling, 2026-11-07): when a direction table carries
+## when a direction table carries
 ## cpgdirection's best_accuracy, P(d = +1) is best_accuracy for a +1 call and
 ## 1 - best_accuracy for a -1 call, ahead of every other column. The old
 ## ladder (p_plus -> probability_plus1 -> best_confidence -> smr_tier) serves

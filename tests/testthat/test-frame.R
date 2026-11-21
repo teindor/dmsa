@@ -180,7 +180,7 @@ test_that("the frame carries progress and beep, and report can override", {
   ## structural methods), so the two live on the frame METHOD
   expect_true(all(c("progress", "beep") %in%
                     names(formals(dmsa_report.dmsa_frame))))
-  ## both default to interactive(), so a check run is silent and bar-free
-  expect_identical(eval(formals(dmsa_frame)$beep), interactive())
+  ## the bar defaults to interactive(); the sound is off unless asked for
+  expect_false(eval(formals(dmsa_frame)$beep))
   expect_identical(eval(formals(dmsa_frame)$progress), interactive())
 })

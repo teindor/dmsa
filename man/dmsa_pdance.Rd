@@ -46,8 +46,10 @@ spread, so this is the resolution of the answer.}
 \item{alpha}{Significance threshold used only to report whether a replicate's
 verdict differs from the unperturbed one. Default 0.05.}
 
-\item{seed}{Optional integer for reproducibility. The caller's RNG state is
-restored on exit.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 }
 \value{
 A \code{data.frame} with one row per engine, grid point and

@@ -67,7 +67,10 @@ dmsa_score <- function(data, probes, alignment, method = c("expected", "fixed"),
 #' @param engine as in \code{dmsa_fit()}.
 #' @param beta_input TRUE if \code{probes} hold beta values.
 #' @param check Run the design check (default TRUE).
-#' @param seed Optional integer.
+#' @param seed Optional integer. An integer makes the draws reproducible
+#'   and leaves the session's random-number state unchanged; \code{NULL}
+#'   draws from the session's stream and advances it, as \code{sample()}
+#'   does.
 #' @return An object of class \code{dmsa_moderate}.
 #' @examples
 #' set.seed(1)
@@ -95,7 +98,7 @@ dmsa_moderate <- function(data, probes, alignment, outcome, moderator, design,
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
     ## withr sets the seed and, on exit, restores the caller's state - or
-    ## removes it when there was none (E10); the draws are those of set.seed().
+    ## removes it when there was none; the draws are those of set.seed().
     withr::local_seed(seed)
   }
   data <- as.data.frame(data)
@@ -183,7 +186,7 @@ dmsa_moderate <- function(data, probes, alignment, outcome, moderator, design,
   }
 
   ## ---- simple slopes at +/- 1 SD of the moderator --------------------------
-  ## E7 fix (2026-08-29, PI-approved): every ingredient - the slope, the
+  ## Fix: every ingredient - the slope, the
   ## interaction coefficient, and all three (co)variances - comes from ONE
   ## fitted model: the mixed model when it is the reported engine, the lm
   ## otherwise. The old code spliced b_S and the vcov from lm with b_rep

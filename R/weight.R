@@ -128,7 +128,7 @@ dmsa_relweights <- function(Z, units, mlt, w_floor = 1.5,
   invisible(NULL)
 }
 
-## E9 (2026-08-29, PI-approved): guard the positional join between a matrix's
+## guard the positional join between a matrix's
 ## columns and an alignment's rows. The engines apply multiplier k to column k
 ## BY POSITION; when both sides carry names, that assumption is checked on the
 ## canonical CpG id (the "cg..." prefix), because matrix columns are often the

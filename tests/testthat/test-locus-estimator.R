@@ -1,4 +1,4 @@
-## Spec 52: the locus figure draws the TESTED estimator.
+## the locus figure draws the TESTED estimator.
 ##
 ## The panel used to draw a report-side OLS of each probe's raw M-value on
 ## the outcome, while the gene test pooled per-probe fits of the standardised

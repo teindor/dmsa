@@ -51,7 +51,10 @@ are permuted within exchangeable blocks, preserving the dependence).}
 
 \item{check}{Run the design check (default TRUE).}
 
-\item{seed}{Optional integer.}
+\item{seed}{Optional integer. An integer makes the draws reproducible
+and leaves the session's random-number state unchanged; \code{NULL}
+draws from the session's stream and advances it, as \code{sample()}
+does.}
 }
 \value{
 An object of class \code{dmsa_moderate}.

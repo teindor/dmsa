@@ -5,7 +5,7 @@
 ## structure. Everything here is INPUT preparation; the statistical engine
 ## (mediate.R: .med_measure / .med_moments / .med_reg / .med_fl) is untouched.
 ##
-## Measurement rule v1.2 (PREREG v1.2 section 4c, PI ruling 2026-09-04): every
+## Measurement rule v1.2: every
 ## module tone is chip quasi-demeaned, then residualised on the technical
 ## terms of the contract (`measure_covariates`) PLUS the sex column PLUS the
 ## global mean M-value of the array; sex and the global mean are also fixed
@@ -64,11 +64,11 @@
 
 ## the regenerated snapshot of cpgdirection's pair directions for the whole
 ## Alpha cascade (blood and nasal epithelium), the fallback of the path
-## functions when cpgdirection is not installed (PI ruling 3, 2026-09-04).
-## v6 (PI ruling 2026-11-12) is built from cpgdirection 1.1.0 by
+## functions when cpgdirection is not installed.
+## v6 is built from cpgdirection 1.1.0 by
 ## inst/scripts/make_cascade_snapshot.R: each row is what the live pair path
 ## returns for that pair, with the deciding source (best_evidence, best_rung),
-## its validated accuracy (best_accuracy) and p_plus resolved from it (E17).
+## its validated accuracy (best_accuracy) and p_plus resolved from it.
 ## It replaces v5, which came from cpgdirection 2.6.0.
 .paths_snapshot <- function(tissue = "blood", map_level = "full") {
   f <- system.file("extdata", "coverage_v6_cpgdirection.csv.gz", package = "dmsa")
@@ -269,7 +269,7 @@
 #' @param global_mean add the global mean M-value to both lists (rule v1.2).
 #' @param chip the chip / BeadChip column: (1 | chip) by REML quasi-demeaning.
 #' @param block exchangeability blocks for the permutation (family id).
-#' @param strata permutation strata (E15).
+#' @param strata permutation strata.
 #' @param tissue the tissue the cpgdirection map is resolved for.
 #' @param beta_input \code{TRUE} when the methylation values are beta values.
 #' @return a \code{dmsa_contract} list.
