@@ -1,7 +1,10 @@
 ## Builds inst/extdata/coverage_v6_cpgdirection.csv.gz: cpgdirection's pair
 ## directions for the Alpha selection cascade in blood and nasal epithelium.
-## It is the map of the path functions (dmsa_mediate(), dmsa_modmed(),
-## dmsa_transmit(), dmsa_concordance()) when cpgdirection is not installed.
+## It was the map of the path functions (dmsa_mediate(), dmsa_modmed(),
+## dmsa_transmit(), dmsa_concordance()) while cpgdirection was optional.
+## Since 0.99.30 dmsa imports cpgdirection and the path functions call it
+## directly; the file stays as the frozen record of the pair path for the
+## cascade.
 ##
 ## Recipe: the cascade's CpGs go through
 ## cpgdirection::cpg_gene_pairs() with the Alpha reference genes as the filter,

@@ -522,9 +522,7 @@
 .report_bridge <- function(probes) {
   if (!length(probes)) return(list(status = "no surviving probes", table = NULL))
   br <- .rp_try("brain bridge", {
-    .bridge <- .cpgd("cpg_brain_bridge")
-    if (is.null(.bridge)) stop("cpgdirection not installed")
-    as.data.frame(.bridge(unique(probes), tissue = "blood"))
+    as.data.frame(cpg_brain_bridge(unique(probes), tissue = "blood"))
   }, fallback = "bridge line reads 'bridge check unavailable'")
   if (is.null(br)) return(list(status = "bridge check unavailable", table = NULL))
   hit <- vapply(seq_len(nrow(br)), function(i)

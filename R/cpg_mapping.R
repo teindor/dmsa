@@ -107,29 +107,19 @@
   m
 }
 
+## cpgdirection supplies the CpG x gene pairs with their directions
+## (.frame_cpg_gene_pairs() below), the probe coordinates
+## (dmsa_probe_coords()) and the brain bridge of the report.
+#' @importFrom cpgdirection cpg_gene_pairs cpgd_cpg_positions cpg_brain_bridge
+NULL
+
 ## The cpgdirection adapter.
 ##
-## `pairs` is the INJECTION SEAM. Production passes NULL and the real
-## cpgdirection::cpg_gene_pairs() is resolved at call time; tests pass a
-## fixture table so the architecture is exercised in builds where cpgdirection
-## is not installed - the alternative, skip_if_not_installed(), would hide the
-## core of the package from its own build report.
+## `pairs` is the INJECTION SEAM. Production passes NULL and calls
+## cpgdirection::cpg_gene_pairs(); tests can pass a fixture table so each
+## branch of the architecture is exercised on a table whose content is known.
 ##
-## TEMPORARY: resolution is by name rather than `::` only while cpgdirection
-## is under Bioconductor review (BiocContributions#174); a dependency that is
-## not yet installable from Bioconductor cannot be declared.
-##
-## THE SWITCH, when cpgdirection is accepted into Bioconductor:
-##   1. DESCRIPTION:  Imports: ..., cpgdirection
-##   2. NAMESPACE:    importFrom(cpgdirection, cpg_gene_pairs,
-##                    cpgd_cpg_positions, cpg_brain_bridge)
-##   3. R/:           replace every .cpgd("...") lookup and its is.null()
-##                    guard with a direct call, delete .cpgd(), and replace
-##                    the GitHub install hints with BiocManager::install().
-##   4. tests:        call cpgdirection directly instead of through
-##                    getExportedValue(), so they run on the builders.
-##
-## DMSA depends on cpgdirection, NOT on cpgdirectionData. The planned layout is
+## DMSA depends on cpgdirection, NOT on cpgdirectionData. The layout is
 ##   cpgdirectionData  ExperimentHub package holding the large layers
 ##   cpgdirection      thin software package; retrieves them from the Hub
 ##   dmsa              Imports cpgdirection
@@ -146,26 +136,19 @@
   probe_qc <- match.arg(probe_qc)
   cpgs <- unique(measurements$cpg_id)
 
-  .live_fn <- NULL
-  if (is.null(pairs)) {
-    fn <- .cpgd("cpg_gene_pairs")
-    if (is.null(fn))
-      stop("CpG-to-gene mapping needs the cpgdirection package, which is not ",
-           "installed.\nDMSA reads which genes a CpG supports, and in which ",
-           "direction, from cpgdirection::cpg_gene_pairs().\nInstall it, or ",
-           "pass a pair table directly for testing.", call. = FALSE)
+  .live <- is.null(pairs)
+  if (.live) {
     ## cpgdirection announces its QC exclusion count over the WHOLE submitted
     ## file. dmsa_frame() reports the same fact scoped to the analysed
     ## systems (a file-wide count beside a two-system frame reads as the
     ## frame's own loss), so the file-scope line is muffled
     ## here and the frame prints the reconciled, scoped note instead.
     pairs <- withCallingHandlers(
-      fn(cpgs = cpgs, genes = selected_genes, gene_mode = "filter",
-         annotation_mode = annotation_mode, tissue = tissue,
-         include_brain = include_brain, probe_qc = probe_qc,
-         verbose = FALSE),
+      cpg_gene_pairs(cpgs = cpgs, genes = selected_genes, gene_mode = "filter",
+                     annotation_mode = annotation_mode, tissue = tissue,
+                     include_brain = include_brain, probe_qc = probe_qc,
+                     verbose = FALSE),
       message = function(m) invokeRestart("muffleMessage"))
-    .live_fn <- fn
   }
   pairs <- as.data.frame(pairs, stringsAsFactors = FALSE)
 
@@ -239,12 +222,13 @@
   ## flag mode, recovers their target genes; the analysis set is untouched.
   .qcx2 <- attr(out, "qc_excluded_cpgs")
   if (is.null(attr(out, "qc_excluded_pairs")) && length(.qcx2) &&
-      !is.null(.live_fn)) {
+      .live) {
     qp <- tryCatch(withCallingHandlers(
-      .live_fn(cpgs = .qcx2, genes = selected_genes, gene_mode = "filter",
-               annotation_mode = annotation_mode, tissue = tissue,
-               include_brain = include_brain, probe_qc = "flag",
-               verbose = FALSE),
+      cpg_gene_pairs(cpgs = .qcx2, genes = selected_genes,
+                     gene_mode = "filter",
+                     annotation_mode = annotation_mode, tissue = tissue,
+                     include_brain = include_brain, probe_qc = "flag",
+                     verbose = FALSE),
       message = function(m) invokeRestart("muffleMessage")),
       error = function(e) NULL)
     if (!is.null(qp)) {

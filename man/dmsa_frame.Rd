@@ -94,17 +94,17 @@ cpgdirection, and the reference then says which of those genes belong to
 the biology being asked about.}
 
 \item{direction_source}{Where CpG-to-gene direction comes from.
-\code{"auto"} (default) uses \code{cpgdirection::cpg_gene_pairs()} -
-one row per CpG x gene pair, direction resolved within the pair,
-pair-specific abstention - when cpgdirection is installed, and otherwise
-falls back to the bundled per-column Alpha snapshot with a recorded
-note. \code{"cpgdirection"} requires the package; \code{"bundled"}
-forces the snapshot. On the pair path the frame keeps the full pair
+\code{"auto"} (default) and \code{"cpgdirection"} use
+\code{cpgdirection::cpg_gene_pairs()} - one row per CpG x gene pair,
+direction resolved within the pair, pair-specific abstention;
+\code{"auto"} becomes \code{"bundled"} when \code{map} is a table.
+\code{"bundled"} forces the per-column Alpha snapshot. On the pair
+path the frame keeps the full pair
 ledger (\code{$pair_ledger}; see \code{dmsa_coverage()}). For testing,
 \code{options(dmsa.pair_table = <pair data.frame>)} injects a pair table
 in place of the live \code{cpg_gene_pairs()} call - the regression suite
-uses this seam so the pair path is exercised on machines where
-cpgdirection is not installed.}
+uses this seam to exercise the pair path on tables whose content is
+known.}
 
 \item{tissue}{Tissue context for pair discovery: \code{"blood"} (default),
 \code{"nasal_epithelium"}, or \code{"solid_tissue"}. Pair path only.}

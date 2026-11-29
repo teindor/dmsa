@@ -42,8 +42,8 @@ data.frame with \code{probe}, \code{chr}, \code{pos}, restricted to
 }
 \description{
 Called with probe ids alone, reads them from
-\code{cpgdirection::cpgd_cpg_positions()} - the same package the
-\code{cpgdirection} calls \code{d} come from, so nothing new is installed.
+\code{cpgdirection::cpgd_cpg_positions()} - the package the direction
+calls \code{d} come from, which \pkg{dmsa} imports.
 Given \code{file} or \code{url} instead, reads any delimited manifest with
 base R. No annotation packages either way.
 }
@@ -56,8 +56,8 @@ utils::write.table(data.frame(probeID = c("cg00000029", "cg00000108",
                               CpG_beg = c(53434200L, 37417715L, 172198247L)),
                    f, sep = "\t", quote = FALSE, row.names = FALSE)
 dmsa_probe_coords(c("cg00000029", "cg00000109"), file = f)
-## With cpgdirection installed, dmsa_probe_coords(probes) reads the full
-## EPIC v2 positions with no file; url = "<manifest URL>" downloads a
+## dmsa_probe_coords(probes) alone reads the full EPIC v2 positions from
+## cpgdirection, with no file; url = "<manifest URL>" downloads a
 ## published manifest once into a cache.
 }
 \seealso{

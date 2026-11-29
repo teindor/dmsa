@@ -234,9 +234,9 @@
 #' @param x,m,w,y Character: a system short name (see \code{dmsa_systems()})
 #'   or a column of \code{data}. \code{x} and \code{m} may be vectors;
 #'   \code{w = NULL} is plain mediation.
-#' @param map \code{"auto"} (default): cpgdirection pair directions when the
-#'   package is installed, the bundled Alpha snapshot otherwise (recorded on
-#'   the output); \code{"alpha"} forces the snapshot; a data.frame is a user
+#' @param map \code{"auto"} (default) or \code{"cpgdirection"}: cpgdirection
+#'   pair directions (the source is recorded on the output);
+#'   \code{"alpha"} forces the bundled Alpha snapshot; a data.frame is a user
 #'   map.
 #' @param roles Optional named character vector over \code{c("x","m","w","y")}
 #'   with values \code{"latent"} (a system measured by the ladder; the

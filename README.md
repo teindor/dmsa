@@ -81,7 +81,10 @@ Or from the archived tarball on Zenodo:
 install.packages("dmsa_0.99.6.tar.gz", repos = NULL, type = "source")
 ```
 
-Everything DMSA needs is base R plus `stats` and `data.table`. `gt`, `lme4`,
+DMSA needs base R, `data.table`, `SummarizedExperiment`, `withr` and the
+companion package `cpgdirection`, which supplies the pair-level direction
+calls. Until `cpgdirection` is released on Bioconductor, install it first with
+`remotes::install_github("teindor/cpgdirection")`. `gt`, `lme4`,
 `lmerTest`, `MASS`, `nnet` and the `Gviz` stack are optional and used only
 where noted.
 

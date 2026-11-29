@@ -137,8 +137,8 @@ Two things replace the simulation above:
   map. The companion package `cpgdirection`
   (<https://github.com/teindor/cpgdirection>, archived at
   <https://doi.org/10.5281/zenodo.22024185>) supplies them for 3.5 million
-  CpG-gene pairs across four evidence classes, but any table with the same three
-  columns works. `dmsa` does not require it.
+  CpG-gene pairs across four evidence classes, and `dmsa` imports it; any
+  table with the same three columns works as well.
 - **The two-call interface.** `dmsa_frame()` declares the design once — outcome,
   covariates, permutation blocks, the level hierarchy — and `dmsa_report()` runs
   it and emits figures, machine-readable tables at every level, and a written

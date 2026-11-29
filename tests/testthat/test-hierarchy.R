@@ -110,8 +110,7 @@ test_that("dmsa_contract carries the rule and refuses the wrong input", {
   expect_error(dmsa:::.as_contract(1:3, "child"), "dmsa_contract")
 })
 
-test_that("the path functions resolve the direction map through cpgdirection when it is installed", {
-  skip_if_not(!is.null(dmsa:::.cpgd("cpg_gene_pairs")))
+test_that("the path functions resolve the direction map through cpgdirection", {
   d <- mk_hier(n_fam = 20)
   st <- dmsa:::.paths_setup(d$par, d$P, map = "auto", systems = "oxytocin", covariates = "age", chip = "chip")
   expect_match(st$map_source, "cpgdirection pairs")
@@ -119,7 +118,7 @@ test_that("the path functions resolve the direction map through cpgdirection whe
   expect_true(all(c("probe", "gene", "best_direction", "p_plus") %in% names(st$mp)))
 })
 
-test_that("the regenerated cpgdirection snapshot is the fallback of the path functions", {
+test_that("the regenerated cpgdirection snapshot reads per tissue and map level", {
   sn <- dmsa:::.paths_snapshot("blood")
   skip_if(is.null(sn))
   expect_true(all(c("probe", "column", "gene", "system_id", "system", "module_id", "best_direction", "p_plus", "tissue") %in% names(sn)))

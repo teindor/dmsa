@@ -1,3 +1,31 @@
+# dmsa 0.99.30
+
+The cpgdirection dependency is declared
+(Bioconductor/BiocContributions#166). No statistical result changes: with
+cpgdirection installed, every call returns what it returned in 0.99.29.
+
+* **cpgdirection is in `Imports`.** `cpg_gene_pairs()`,
+  `cpgd_cpg_positions()` and `cpg_brain_bridge()` are imported with
+  `importFrom()` and called directly. The run-time lookup of the package,
+  its "not installed" branches and the install hints are removed.
+* **`direction_source = "auto"` in `dmsa_frame()` and `map = "auto"` in
+  `dmsa_mediate()`, `dmsa_modmed()`, `dmsa_transmit()` and
+  `dmsa_concordance()` now always mean cpgdirection pairs.** Before, they
+  fell back to a bundled snapshot when cpgdirection was not installed.
+  `direction_source = "bundled"` and `map = "alpha"` still select the bundled
+  Alpha snapshot.
+* **`dmsa_probe_coords(probes)`**, called with probe ids alone, always reads
+  the positions from cpgdirection.
+* The bundled cascade snapshot `coverage_v6_cpgdirection.csv.gz` is no longer
+  read at run time. It stays in `inst/extdata` as the frozen record of the
+  pair path for the Alpha cascade.
+* Tests call cpgdirection directly. The skips for an absent cpgdirection are
+  gone, and the test of the "not installed" error is removed with the error.
+  The live test of the probe-QC note now analyses the oxytocin system
+  (cg25140571, OXTR), which carries a direction under every cpgdirection
+  build; its former HPA probe has none with the cpgdirectionData 0.99.7
+  lookups.
+
 # dmsa 0.99.29
 
 Changes for the second round of the Bioconductor review

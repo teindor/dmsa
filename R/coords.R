@@ -1,23 +1,4 @@
 
-## ---------------------------------------------------------------------------
-## OPTIONAL COMPANION PACKAGE
-##
-## `cpgdirection` supplies the direction calls and a CpG coordinate manifest.
-## Every path below degrades or names an alternative when it is absent.
-## TEMPORARY: cpgdirection is under Bioconductor review
-## (Bioconductor/BiocContributions#174) and cannot be declared until it is
-## accepted, so it is resolved by name at call time for now. When it is
-## accepted it is declared in DESCRIPTION and called with `::` / importFrom,
-## this lookup and the GitHub install hints are removed, and the tests that
-## use it run on the Bioconductor builders (see R/cpg_mapping.R).
-## ---------------------------------------------------------------------------
-.cpgd <- function(fun = NULL) {
-  pkg <- "cpgdirection"
-  if (!requireNamespace(pkg, quietly = TRUE)) return(NULL)
-  if (is.null(fun)) return(TRUE)
-  if (!fun %in% getNamespaceExports(pkg)) return(NULL)
-  get(fun, envir = asNamespace(pkg))
-}
 # ============================================================================
 # PROBE COORDINATES WITHOUT BIOCONDUCTOR
 #
@@ -27,9 +8,9 @@
 # try them:
 #
 #   0. dmsa_probe_coords(probes)      no arguments beyond the probe ids. Uses
-#      cpgdirection::cpgd_cpg_positions(), 930k probes, already on your machine
-#      because cpgdirection is where the direction calls `d` come from. Nothing
-#      to install, nothing to download.
+#      cpgdirection::cpgd_cpg_positions(), 930k probes. cpgdirection is a
+#      dependency of this package (it is where the direction calls `d` come
+#      from), so nothing more is installed.
 #   1. dmsa_probe_coords(file = ...)  read a plain-text manifest you already
 #      have. No download, no Bioconductor, works offline.
 #   2. dmsa_probe_coords(url  = ...)  read one from a public plain-text
@@ -49,8 +30,8 @@
 #' Probe genomic coordinates, without Bioconductor
 #'
 #' Called with probe ids alone, reads them from
-#' \code{cpgdirection::cpgd_cpg_positions()} - the same package the
-#' \code{cpgdirection} calls \code{d} come from, so nothing new is installed.
+#' \code{cpgdirection::cpgd_cpg_positions()} - the package the direction
+#' calls \code{d} come from, which \pkg{dmsa} imports.
 #' Given \code{file} or \code{url} instead, reads any delimited manifest with
 #' base R. No annotation packages either way.
 #'
@@ -82,8 +63,8 @@
 #'                               CpG_beg = c(53434200L, 37417715L, 172198247L)),
 #'                    f, sep = "\t", quote = FALSE, row.names = FALSE)
 #' dmsa_probe_coords(c("cg00000029", "cg00000109"), file = f)
-#' ## With cpgdirection installed, dmsa_probe_coords(probes) reads the full
-#' ## EPIC v2 positions with no file; url = "<manifest URL>" downloads a
+#' ## dmsa_probe_coords(probes) alone reads the full EPIC v2 positions from
+#' ## cpgdirection, with no file; url = "<manifest URL>" downloads a
 #' ## published manifest once into a cache.
 #' @export
 dmsa_probe_coords <- function(probes, file = NULL, url = NULL, cache = NULL,
@@ -95,21 +76,10 @@ dmsa_probe_coords <- function(probes, file = NULL, url = NULL, cache = NULL,
                                           "position", "CpG_end")) {
   probes <- as.character(probes)
 
-  ## ---- route 0: cpgdirection, already installed ---------------------------
+  ## ---- route 0: cpgdirection ----------------------------------------------
   if (is.null(file) && is.null(url)) {
-    if (is.null(.cpgd()))
-      stop("no coordinate source. Either install cpgdirection (which you ",
-           "already need for the direction calls) from ",
-           "https://github.com/teindor/cpgdirection or ",
-           "https://doi.org/10.5281/zenodo.22024185, or pass file= / url= ",
-           "with a manifest. Or skip coordinates entirely: dmsa_plot_locus() ",
-           "works without them.", call. = FALSE)
-    .pos <- .cpgd("cpgd_cpg_positions")
-    if (is.null(.pos))
-      stop("this cpgdirection has no cpgd_cpg_positions(); upgrade it, or ",
-           "pass file= / url=.", call. = FALSE)
     man <- as.data.frame(
-      .pos(), stringsAsFactors = FALSE)
+      cpgd_cpg_positions(), stringsAsFactors = FALSE)
     return(.coords_match(man, probes, probe_col, chr_col, pos_col,
                          "cpgdirection"))
   }

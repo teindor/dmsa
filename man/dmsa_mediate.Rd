@@ -44,10 +44,10 @@ dmsa_mediate(
 \code{data} rows (beta scale by default). When \code{NULL}, probe
 columns are taken from \code{data} itself.}
 
-\item{map}{\code{"auto"} (default since 0.99.14): cpgdirection pair
-directions when the package is installed, the bundled Alpha snapshot
-otherwise (recorded on the output as \code{$map_source} /
-\code{$map_note}); \code{"alpha"} forces the snapshot; a
+\item{map}{\code{"auto"} (default since 0.99.14) or
+\code{"cpgdirection"}: cpgdirection pair directions (the source is
+recorded on the output as \code{$map_source});
+\code{"alpha"} forces the bundled Alpha snapshot; a
 \code{dmsa_sets()} cascade or a direction-map data.frame as before.}
 
 \item{x}{Character vector of predictor system short names (1+).}

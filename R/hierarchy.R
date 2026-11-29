@@ -151,8 +151,8 @@
 #'   \code{parent_role} values.
 #' @param systems system short names (as in \code{dmsa_sets("alpha")}).
 #' @param levels the levels to test.
-#' @param map \code{"auto"} (cpgdirection pairs when installed, the bundled
-#'   snapshot otherwise), \code{"alpha"}, \code{"cpgdirection"} or a map.
+#' @param map \code{"auto"} or \code{"cpgdirection"} (cpgdirection pairs),
+#'   \code{"alpha"} (the bundled snapshot) or a map.
 #' @param composite_rel the fixed reliability of gene and module composites
 #'   and of a system whose ladder ends at the single rung (default .70).
 #' @param B permutations of the shared stream.

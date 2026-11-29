@@ -79,12 +79,12 @@ test_that("measurement rule v1.2 is the default and is switchable", {
   expect_error(dmsa_modmed(d$dat, methylation = d$B, map = "alpha", x = "support", m = "hpa", y = "EPDS", sex = "nope", B = 9), "sex column")
 })
 
-test_that("the direction source: auto resolves through cpgdirection or the snapshot, and is recorded", {
+test_that("the direction source: auto resolves through cpgdirection, and is recorded", {
   skip_if_not(nzchar(system.file("extdata", "coverage_v4_full.csv", package = "dmsa")))
   d <- mk_data_v()
   f <- suppressWarnings(dmsa_modmed(d$dat, methylation = d$B, x = "support", m = "hpa", y = "EPDS", B = 9, seed = 1, global_mean = FALSE))
   expect_true(is.character(f$map_source))
-  if (!is.null(dmsa:::.cpgd("cpg_gene_pairs"))) expect_match(f$map_source, "cpgdirection pairs") else expect_match(f$map_source, "snapshot")
+  expect_match(f$map_source, "cpgdirection pairs")
   fa <- suppressWarnings(dmsa_modmed(d$dat, methylation = d$B, map = "alpha", x = "support", m = "hpa", y = "EPDS", B = 9, seed = 1, global_mean = FALSE))
   expect_match(fa$map_source, "coverage_v4_full")
   expect_error(dmsa_modmed(d$dat, methylation = d$B, map = "nope", x = "support", m = "hpa", y = "EPDS", B = 9), "`map` must be")

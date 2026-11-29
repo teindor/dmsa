@@ -463,17 +463,17 @@
 #'   cpgdirection, and the reference then says which of those genes belong to
 #'   the biology being asked about.
 #' @param direction_source Where CpG-to-gene direction comes from.
-#'   \code{"auto"} (default) uses \code{cpgdirection::cpg_gene_pairs()} -
-#'   one row per CpG x gene pair, direction resolved within the pair,
-#'   pair-specific abstention - when cpgdirection is installed, and otherwise
-#'   falls back to the bundled per-column Alpha snapshot with a recorded
-#'   note. \code{"cpgdirection"} requires the package; \code{"bundled"}
-#'   forces the snapshot. On the pair path the frame keeps the full pair
+#'   \code{"auto"} (default) and \code{"cpgdirection"} use
+#'   \code{cpgdirection::cpg_gene_pairs()} - one row per CpG x gene pair,
+#'   direction resolved within the pair, pair-specific abstention;
+#'   \code{"auto"} becomes \code{"bundled"} when \code{map} is a table.
+#'   \code{"bundled"} forces the per-column Alpha snapshot. On the pair
+#'   path the frame keeps the full pair
 #'   ledger (\code{$pair_ledger}; see \code{dmsa_coverage()}). For testing,
 #'   \code{options(dmsa.pair_table = <pair data.frame>)} injects a pair table
 #'   in place of the live \code{cpg_gene_pairs()} call - the regression suite
-#'   uses this seam so the pair path is exercised on machines where
-#'   cpgdirection is not installed.
+#'   uses this seam to exercise the pair path on tables whose content is
+#'   known.
 #' @param tissue Tissue context for pair discovery: \code{"blood"} (default),
 #'   \code{"nasal_epithelium"}, or \code{"solid_tissue"}. Pair path only.
 #' @param replicate_policy \code{"collapse_site"} (default): several probe
@@ -1167,9 +1167,9 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   ## ---- maps and coverage --------------------------------------------------
   ## WHERE direction comes from is now explicit. "cpgdirection"
   ## builds the map from CpG x gene PAIRS (cpgdirection::cpg_gene_pairs),
-  ## the biological reference supplying membership; "bundled" is the interim
-  ## per-column Alpha snapshot; "auto" (default) uses cpgdirection when it is
-  ## installed and otherwise falls back to the snapshot WITH A RECORDED NOTE.
+  ## the biological reference supplying membership; "bundled" is the
+  ## per-column Alpha snapshot; "auto" (default) is "cpgdirection" unless a
+  ## `map` table is supplied.
   ## A user-supplied `map` table is a bundled-style map and forces "bundled".
   cs <- .frame_sets(sets)
   .src <- direction_source
@@ -1180,22 +1180,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
            "per-column snapshot; pick one source.", call. = FALSE)
     .src <- "bundled"
   }
-  if (.src == "auto")
-    .src <- if (!is.null(.cpgd("cpg_gene_pairs"))) "cpgdirection" else "bundled"
-  if (.src == "cpgdirection" && is.null(.cpgd("cpg_gene_pairs")) &&
-      is.null(getOption("dmsa.pair_table", NULL)))
-    stop("direction_source = \"cpgdirection\" but the cpgdirection package ",
-         "(with cpg_gene_pairs) is not installed.\n",
-         "BiocManager::install(\"teindor/cpgdirection\") installs the full ",
-         "build; direction_source = \"bundled\" uses the interim snapshot.",
-         call. = FALSE)
-  if (direction_source == "auto" && .src == "bundled" &&
-      !is.data.frame(map))
-    cor <- .frame_note(cor, "direction source",
-                       "cpgdirection is not installed",
-                       paste("falling back to the bundled per-column Alpha",
-                             "snapshot; install cpgdirection for pair-level",
-                             "direction resolution"))
+  if (.src == "auto") .src <- "cpgdirection"
 
   pair_rt <- NULL
   if (.src == "cpgdirection") {

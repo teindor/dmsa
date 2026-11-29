@@ -545,10 +545,10 @@
 #' @param methylation Optional samples x probes matrix aligned to
 #'   \code{data} rows (beta scale by default). When \code{NULL}, probe
 #'   columns are taken from \code{data} itself.
-#' @param map \code{"auto"} (default since 0.99.14): cpgdirection pair
-#'   directions when the package is installed, the bundled Alpha snapshot
-#'   otherwise (recorded on the output as \code{$map_source} /
-#'   \code{$map_note}); \code{"alpha"} forces the snapshot; a
+#' @param map \code{"auto"} (default since 0.99.14) or
+#'   \code{"cpgdirection"}: cpgdirection pair directions (the source is
+#'   recorded on the output as \code{$map_source});
+#'   \code{"alpha"} forces the bundled Alpha snapshot; a
 #'   \code{dmsa_sets()} cascade or a direction-map data.frame as before.
 #' @param x Character vector of predictor system short names (1+).
 #' @param m Mediator system short name(s); with several M the call is
@@ -727,8 +727,8 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
   .rule <- sprintf("tones residualised on %s; equations carry %s",
                    if (length(measure_covariates)) paste(sub("^\\.global_mean$", "global mean", measure_covariates), collapse = " + ") else "nothing",
                    if (length(covariates)) paste(sub("^\\.global_mean$", "global mean", covariates), collapse = " + ") else "no covariates")
-  ## the direction source (0.99.14 default "auto": cpgdirection pairs when
-  ## installed, the bundled snapshot otherwise - recorded on the output)
+  ## the direction source (0.99.14 default "auto": cpgdirection pairs,
+  ## recorded on the output)
   .map_auto <- NULL; .map_source <- "bundled snapshot (coverage_v4_full)"; .map_note <- NULL
   if (is.character(map) && length(map) == 1L && map %in% c("auto", "cpgdirection")) {
     .avail <- if (is.null(methylation)) names(data) else colnames(methylation)

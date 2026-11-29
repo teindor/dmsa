@@ -51,8 +51,8 @@ dmsa_concordance(
 
 \item{exposed}{the role (a name of \code{roles}) the exposure belongs to.}
 
-\item{map}{\code{"auto"} (cpgdirection pairs when installed, the bundled
-snapshot otherwise), \code{"alpha"}, \code{"cpgdirection"} or a map.}
+\item{map}{\code{"auto"} or \code{"cpgdirection"} (cpgdirection pairs),
+\code{"alpha"} (the bundled snapshot) or a map.}
 
 \item{composite_rel}{the fixed reliability of gene and module composites
 and of a system whose ladder ends at the single rung (default .70).}

@@ -100,19 +100,6 @@ test_that("spec 9/16/17: the ledger keys on the PAIR and explains exclusions", {
                   %in% names(led)))
 })
 
-test_that("mapping needs cpg_gene_pairs(), and says so plainly when absent", {
-  ## the condition is whether the FUNCTION resolves, not whether the package is
-  ## installed: cpgdirection 2.3.0 is present but predates cpg_gene_pairs(),
-  ## and a version check that only asked "is the package there?" would have
-  ## claimed the new API was available.
-  skip_if(!is.null(dmsa:::.cpgd("cpg_gene_pairs")),
-          "cpg_gene_pairs() is available")
-  m <- dmsa:::.frame_measurements("cg1")
-  e <- expect_error(dmsa:::.frame_cpg_gene_pairs(m, "A"))
-  expect_match(conditionMessage(e), "cpgdirection")
-  expect_match(conditionMessage(e), "cpg_gene_pairs")
-})
-
 test_that("a pair table missing required columns is refused", {
   m <- dmsa:::.frame_measurements("cg1")
   bad <- data.frame(cpg_id = "cg1", target_gene = "A")
@@ -121,25 +108,22 @@ test_that("a pair table missing required columns is refused", {
 })
 
 ## ---------------------------------------------------------------------------
-## LIVE CONTRACT: run against the real cpgdirection when it is installed.
-## Everything above uses the injection seam so the architecture is tested
-## everywhere; this block additionally proves the adapter's expectations match
-## the real cpg_gene_pairs(). It skips where the function is absent, which is
-## the only thing that legitimately cannot be tested without it.
+## LIVE CONTRACT: run against cpgdirection itself.
+## Everything above uses the injection seam, so each branch is tested on a
+## table whose content is known; this block proves the adapter's expectations
+## match the real cpgdirection::cpg_gene_pairs().
 ## ---------------------------------------------------------------------------
 
 test_that("LIVE: the adapter's argument names all exist on cpg_gene_pairs()", {
-  fn <- dmsa:::.cpgd("cpg_gene_pairs")
-  skip_if(is.null(fn), "cpg_gene_pairs() not available")
   used <- c("cpgs", "genes", "gene_mode", "annotation_mode", "tissue",
             "include_brain", "probe_qc", "verbose")
-  expect_length(setdiff(used, names(formals(fn))), 0L)
+  expect_length(setdiff(used, names(formals(cpgdirection::cpg_gene_pairs))),
+                0L)
 })
 
 test_that("LIVE: real pairs carry every column the adapter requires", {
-  fn <- dmsa:::.cpgd("cpg_gene_pairs")
-  skip_if(is.null(fn), "cpg_gene_pairs() not available")
-  p <- fn(cpgs = "cg25140571", universal = FALSE, verbose = FALSE)
+  p <- cpgdirection::cpg_gene_pairs(cpgs = "cg25140571", universal = FALSE,
+                                    verbose = FALSE)
   expect_true(all(c("cpg_id", "target_gene", "best_direction", "usable")
                   %in% names(p)))
   expect_true(all(c("mapping_primary", "best_evidence", "abstain_reason",
@@ -148,11 +132,10 @@ test_that("LIVE: real pairs carry every column the adapter requires", {
 })
 
 test_that("LIVE: co-effects and pair-specific direction survive the adapter", {
-  fn <- dmsa:::.cpgd("cpg_gene_pairs")
-  skip_if(is.null(fn), "cpg_gene_pairs() absent")
   ## cpgdirection's own answer for every target of cg25140571 in blood
-  q <- as.data.frame(fn(cpgs = "cg25140571", tissue = "blood",
-                        universal = FALSE, verbose = FALSE))
+  q <- as.data.frame(cpgdirection::cpg_gene_pairs(
+    cpgs = "cg25140571", tissue = "blood", universal = FALSE,
+    verbose = FALSE))
   key <- function(x, g) paste(x$usable[x$target_gene == g],
                               x$best_direction[x$target_gene == g])
   ## a second target whose answer differs from OXTR's (CAV3 with the
@@ -178,7 +161,6 @@ test_that("LIVE: co-effects and pair-specific direction survive the adapter", {
 })
 
 test_that("LIVE: the gene filter is never exceeded", {
-  skip_if(is.null(dmsa:::.cpgd("cpg_gene_pairs")), "cpg_gene_pairs() absent")
   ## cg25140571 also supports CAV3 and HSA-MIR-548BA; neither is selected here
   m <- dmsa:::.frame_measurements("cg25140571")
   p <- dmsa:::.frame_cpg_gene_pairs(m, "OXTR", tissue = "blood")

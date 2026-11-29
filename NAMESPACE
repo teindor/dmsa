@@ -121,3 +121,8 @@ export(dmsa_transmit)
 export(dmsa_tree)
 export(dmsa_triangulate)
 export(dmsa_write_coords)
+importFrom(cpgdirection,
+  cpg_brain_bridge,
+  cpg_gene_pairs,
+  cpgd_cpg_positions
+)

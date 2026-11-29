@@ -54,9 +54,9 @@ dmsa_modmed(
 \code{data} rows (beta scale by default). When \code{NULL}, probe
 columns are taken from \code{data} itself.}
 
-\item{map}{\code{"auto"} (default): cpgdirection pair directions when the
-package is installed, the bundled Alpha snapshot otherwise (recorded on
-the output); \code{"alpha"} forces the snapshot; a data.frame is a user
+\item{map}{\code{"auto"} (default) or \code{"cpgdirection"}: cpgdirection
+pair directions (the source is recorded on the output);
+\code{"alpha"} forces the bundled Alpha snapshot; a data.frame is a user
 map.}
 
 \item{x, m, w, y}{Character: a system short name (see \code{dmsa_systems()})

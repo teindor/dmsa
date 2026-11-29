@@ -29,29 +29,19 @@
   list(value = rowMeans(M, na.rm = TRUE), over = sprintf("%d cg-site columns of data", ncol(M)))
 }
 
-## the direction map for the path functions. "auto" = cpgdirection pairs when
-## the package is installed (as dmsa_frame()), the bundled snapshot otherwise
-## WITH A RECORDED NOTE; "alpha" = the snapshot; a data.frame = a user map.
+## the direction map for the path functions. "auto" and "cpgdirection" =
+## cpgdirection pairs (as dmsa_frame()); "alpha" = the bundled per-column
+## snapshot; a data.frame = a user map.
 .paths_map <- function(map, available_columns, tissue = "blood", map_level = "full",
                        reference = "alpha") {
   if (is.data.frame(map)) {
     mp <- .frame_maps(map)[[map_level]]
     return(list(mp = mp, source = "user map", note = NULL))
   }
-  if (identical(map, "auto") && is.null(.cpgd("cpg_gene_pairs")) && is.null(getOption("dmsa.pair_table", NULL))) {
-    sn <- .paths_snapshot(tissue, map_level)
-    if (!is.null(sn)) return(list(mp = sn, source = sprintf("bundled cpgdirection snapshot (coverage_v6_cpgdirection, tissue %s; %d pairs)", tissue, nrow(sn)),
-                                  note = "cpgdirection is not installed: the bundled snapshot of its pair directions for the Alpha cascade was used (v6, from cpgdirection 1.1.0); install cpgdirection to resolve directions for your own columns"))
-    mp <- .frame_maps("alpha")[[map_level]]
-    return(list(mp = mp, source = "bundled snapshot (coverage_v4_full)",
-                note = "cpgdirection is not installed: falling back to the bundled per-column Alpha snapshot; install cpgdirection for pair-level direction resolution"))
-  }
   if (identical(map, "alpha")) {
     mp <- .frame_maps("alpha")[[map_level]]
     return(list(mp = mp, source = "bundled snapshot (coverage_v4_full)", note = NULL))
   }
-  if (identical(map, "cpgdirection") && is.null(.cpgd("cpg_gene_pairs")) && is.null(getOption("dmsa.pair_table", NULL)))
-    stop("map = \"cpgdirection\" but the cpgdirection package (with cpg_gene_pairs) is not installed; BiocManager::install(\"teindor/cpgdirection\")", call. = FALSE)
   if (!identical(map, "auto") && !identical(map, "cpgdirection"))
     stop("`map` must be \"auto\", \"cpgdirection\", \"alpha\" or a direction-map data.frame", call. = FALSE)
   .ref <- if (inherits(reference, "dmsa_reference")) reference else if (identical(reference, "alpha")) alpha_reference() else
@@ -63,8 +53,10 @@
 }
 
 ## the regenerated snapshot of cpgdirection's pair directions for the whole
-## Alpha cascade (blood and nasal epithelium), the fallback of the path
-## functions when cpgdirection is not installed.
+## Alpha cascade (blood and nasal epithelium). It was the fallback of the
+## path functions while cpgdirection was optional; with cpgdirection a
+## dependency the path functions no longer read it, and it stays as the
+## frozen record of what the pair path returned for the cascade.
 ## v6 is built from cpgdirection 1.1.0 by
 ## inst/scripts/make_cascade_snapshot.R: each row is what the live pair path
 ## returns for that pair, with the deciding source (best_evidence, best_rung),

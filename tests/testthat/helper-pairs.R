@@ -3,8 +3,8 @@
 ## The column set and semantics mirror the real cpgd_pairs contract: one row
 ## per CpG x gene pair, direction resolved WITHIN the pair, abstention
 ## pair-specific, mapping provenance kept separate from direction evidence.
-## Injecting this through `.frame_cpg_gene_pairs(pairs = ...)` lets the whole
-## architecture be tested where cpgdirection is not installed.
+## Injecting this through `.frame_cpg_gene_pairs(pairs = ...)` lets each
+## branch of the architecture be tested on a table whose content is known.
 fake_pairs <- function(cpg, genes, d = NA_integer_, usable = NA,
                        mapping_primary = "EPICv2_manifest",
                        evidence = NULL, confidence = NA_real_,

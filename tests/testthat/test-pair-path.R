@@ -1,7 +1,7 @@
 ## Spec 1/3/13-17/59: the CpG x gene PAIR path through dmsa_frame().
-## Runs on every machine: the pair table is injected through
-## options(dmsa.pair_table = ...), the documented seam, so no test here
-## depends on cpgdirection being installed.
+## The pair table is injected through options(dmsa.pair_table = ...), the
+## documented seam, so these tests run on a table whose content is known.
+## The tests marked LIVE, and the adapter test, call cpgdirection itself.
 
 .pp_ref <- function() alpha_reference()
 
@@ -227,12 +227,9 @@ test_that("every submitted CpG has a stated fate (integration-brief rule 4)", {
                attr(cv, "n_cpgs_submitted"))
 })
 
-test_that("the adapter's live call is 1-on-1 with cpgdirection >= 2.5", {
-  skip_if(is.null(dmsa:::.cpgd("cpg_gene_pairs")),
-          "cpgdirection not installed")
-  ## the brief's canonical arguments must all exist in the installed function
-  fn <- dmsa:::.cpgd("cpg_gene_pairs")
-  fm <- names(formals(fn))
+test_that("the adapter's live call is 1-on-1 with cpgdirection", {
+  ## the adapter's arguments must all exist in cpg_gene_pairs()
+  fm <- names(formals(cpgdirection::cpg_gene_pairs))
   expect_true(all(c("cpgs", "genes", "gene_mode", "annotation_mode",
                     "tissue", "probe_qc", "verbose") %in% fm))
   ## and the live result honours the column contract the adapter validates
@@ -295,15 +292,15 @@ test_that("without pair mapping the QC note states the file-wide scope", {
 })
 
 test_that("LIVE: a masked in-reference probe is counted in scope only when its system is analysed", {
-  skip_if(is.null(tryCatch(getExportedValue("cpgdirection", "cpg_gene_pairs"),
-                           error = function(e) NULL)),
-          "cpgdirection not installed")
   set.seed(9); n <- 60
   ## cg00242824 is fully masked (Zhou general mask) and maps to TNFRSF1B
-  ## (Immune, inflammation & HLA) by the EPIC v2 manifest; cg26261055 ->
-  ## CRHBP (HPA) is clean. (cg00143991, used before, reached TNFRSF1A only
-  ## through a lookup row on another chromosome, gone in cpgdirectionData
-  ## 0.99.5.)
+  ## (Immune, inflammation & HLA) by the EPIC v2 manifest; cg25140571 ->
+  ## OXTR (Oxytocin, vasopressin & CICR) is clean and carries a direction.
+  ## The analysed system is OXTR's: cg26261055 -> CRHBP (HPA), analysed
+  ## before, has no direction evidence with the cpgdirectionData 0.99.7
+  ## lookups, so a frame on HPA alone has no usable probe there.
+  ## (cg00143991, used before, reached TNFRSF1A only through a lookup row
+  ## on another chromosome, gone in cpgdirectionData 0.99.5.)
   d <- data.frame(y = rnorm(n), cov1 = rnorm(n), cID = rep(1:30, each = 2))
   for (cl in c("cg26261055", "cg25140571", "cg00242824"))
     d[[cl]] <- stats::plogis(rnorm(n))
@@ -312,7 +309,7 @@ test_that("LIVE: a masked in-reference probe is counted in scope only when its s
     direction_source = "cpgdirection", outcome = "y", covariates = "cov1",
     blocks = "cID", chip = FALSE, B = 19, plots = FALSE,
     tables = FALSE, summary = FALSE, progress = FALSE, beep = FALSE,
-    systems = "HPA axis & glucocorticoid signalling", outdir = tempfile()))
+    systems = "Oxytocin, vasopressin & CICR", outdir = tempfile()))
   qB <- fB$corrections[fB$corrections$field == "probe QC", ]
   expect_match(qB$issue, "^0 CpG\\(s\\) mapping into the analysed system")
   expect_match(qB$action, "1 excluded across the whole submitted file")
