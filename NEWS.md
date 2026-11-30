@@ -1,3 +1,22 @@
+# dmsa 0.99.31
+
+A moderated report no longer stops on a unit without directional weight. No
+result that 0.99.30 returned changes.
+
+* **`dmsa_report()` on a frame with `moderation = TRUE`** leaves out a unit in
+  which no direction call carries weight, as the main report already does.
+  Such a unit (every call at an expected accuracy of .50, so every multiplier
+  is zero) has no aligned score; before, the first one met stopped the whole
+  report with "every multiplier is zero". The units left out are named once
+  on the console, listed in the new element `moderation_left_out` of the
+  returned object (`level`, `family`, `unit`), in a section of `summary.md`
+  and in `tables/moderation_left_out.csv`. When every unit carries weight
+  the element is `NULL` and nothing is written or said.
+* The family of a moderated test counts the units tested, so a unit left out
+  does not enter the family correction.
+* The shape scan and the main report are untouched.
+* New tests: `test-moderation-left-out.R`.
+
 # dmsa 0.99.30
 
 The cpgdirection dependency is declared

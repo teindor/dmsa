@@ -1315,7 +1315,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
            paste(.bad, collapse = ", "), " declare another family.\n",
            "No report was written.", call. = FALSE)
   }
-  all_res <- list(); mod_res <- list(); shape_rows <- list()
+  all_res <- list(); mod_res <- list(); shape_rows <- list(); mod_out <- list()
   ## the per-probe fits each gene test was built from (one
   ## data.frame per outcome x system), so the locus panel draws the
   ## test's own numbers; and the rows every locus panel actually drew
@@ -1336,8 +1336,10 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       ## main triangulation, so one report carries both. The price is
       ## runtime - both batteries permute.
       for (lv in intersect(levels_on, c("system", "gene", "module", "probe"))) {
-        units_list <- .rp_units(frame, lv)
+        units_list <- .rp_units(frame, lv, weighted_only = TRUE)
+        mod_out[[lv]] <- attr(units_list, "left_out")
         for (fam in names(units_list)) {
+          if (!length(units_list[[fam]])) next
           mo <- .report_moderated(frame, oc, units_list[[fam]], fam)
           mo$level <- lv; mo$outcome <- oc
           mod_res[[paste(oc, lv, fam)]] <- mo
@@ -1514,6 +1516,14 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                                           which.min(z))]
   }
   MOD <- if (length(mod_res)) do.call(rbind, mod_res) else NULL
+  ## units the moderated test left out: no weighted direction call, so no
+  ## aligned score. Said once on the console, listed in the returned object,
+  ## in summary.md and in tables/moderation_left_out.csv.
+  MOD_OUT <- if (length(mod_out)) do.call(rbind, mod_out) else NULL
+  if (!is.null(MOD_OUT)) {
+    rownames(MOD_OUT) <- NULL
+    message("  ", .rp_left_out_words(MOD_OUT))
+  }
   SHAPE <- if (length(shape_rows)) do.call(rbind, shape_rows) else NULL
   ## A module whose only direction-called gene is X, and that gene whose only
   ## probe is p, are THE SAME DATA at three level names. They produce identical
@@ -1772,6 +1782,12 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                      file.path(outdir, "tables", "qc_report.csv"),
                      row.names = FALSE)
     tabs <- c(tabs, file.path(outdir, "tables", "qc_report"))
+    if (!is.null(MOD_OUT)) {
+      utils::write.csv(MOD_OUT, file.path(outdir, "tables",
+                                          "moderation_left_out.csv"),
+                       row.names = FALSE)
+      tabs <- c(tabs, file.path(outdir, "tables", "moderation_left_out"))
+    }
     if (!is.null(probe_res)) {
       .rp_write_table(probe_res, file.path(outdir, "tables", "probes"),
                       frame, "DMSA - probe level within surviving genes")
@@ -2267,6 +2283,10 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                            .qc$message)))
     ## the reporting block goes LAST, so it reads as the take-away rather than
     ## as another section of diagnostics
+    if (!is.null(MOD_OUT))
+      md <- c(md, "", "## Units not in the moderated test", "",
+              paste0(.rp_left_out_words(MOD_OUT), "."),
+              if (frame$tables) "Full list: `tables/moderation_left_out.csv`.")
     md <- c(md, if (frame$moderation && !is.null(MOD))
                   .rp_mod_block(frame, MOD, nrow(frame$data))
                 else .rp_report_block(frame, RES, nrow(frame$data), SHAPE))
@@ -2309,7 +2329,8 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
             else "",
             " (the analysis itself is unaffected)")
 
-  structure(list(results = RES, moderation = MOD, shape = SHAPE,
+  structure(list(results = RES, moderation = MOD,
+                 moderation_left_out = MOD_OUT, shape = SHAPE,
                  probes = probe_res, qc = .rp_qc_rows(),
                  bridge = bridge, figures = figs, tables = tabs,
                  summary = if (frame$summary) smy else NULL,
@@ -2322,12 +2343,30 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
 
 ## units per level for the moderation path: named list of families, each a
 ## named list of units with $columns and $alignment
-.rp_units <- function(frame, level) {
-  out <- list()
+## TRUE when at least one of the map rows `k` carries a direction call with
+## weight. A call at expected accuracy .50 has p_plus = .5: its multiplier is
+## zero, so a unit made only of such calls has no aligned score.
+.rp_has_weight <- function(map, k) {
+  d <- map$best_direction[k]; p <- map$p_plus[k]
+  any(is.finite(d) & d != 0 & is.finite(p) & abs(2 * p - 1) > 0)
+}
+
+## `weighted_only = TRUE` (the moderated test) leaves out every unit without a
+## weighted direction call - the main-effect path already reports such a unit
+## as untested - and lists them in attr(, "left_out"). The default keeps the
+## units exactly as before.
+.rp_units <- function(frame, level, weighted_only = FALSE) {
+  out <- list(); lo <- list()
+  gone <- function(family, unit)
+    data.frame(level = level, family = family, unit = unit,
+               stringsAsFactors = FALSE)
   if (level == "system") {
     fam <- list()
     for (sid in names(frame$sets)) {
       s <- frame$sets[[sid]]
+      if (weighted_only && !.rp_has_weight(s$map, seq_len(nrow(s$map)))) {
+        lo[[length(lo) + 1L]] <- gone("systems", s$system); next
+      }
       fam[[s$system]] <- list(columns = s$columns, alignment = s$alignment)
     }
     out[["systems"]] <- fam
@@ -2337,6 +2376,9 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       for (g in unique(s$map$gene)) {
         k <- s$map$gene == g
         if (!any(is.finite(s$map$best_direction[k]))) next
+        if (weighted_only && !.rp_has_weight(s$map, k)) {
+          lo[[length(lo) + 1L]] <- gone(s$system, g); next
+        }
         al <- dmsa_align(data.frame(cpg = s$map$probe[k],
                                     d = s$map$best_direction[k],
                                     p_plus = s$map$p_plus[k]),
@@ -2357,6 +2399,11 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
         if (!length(k)) next
         fam <- list()
         for (i in k) {
+          if (weighted_only && !.rp_has_weight(s$map, i)) {
+            lo[[length(lo) + 1L]] <- gone(paste0(s$system, " > ", g),
+                                          s$map$probe[i])
+            next
+          }
           al <- dmsa_align(data.frame(cpg = s$map$probe[i],
                                       d = s$map$best_direction[i],
                                       p_plus = s$map$p_plus[i]),
@@ -2376,6 +2423,9 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       fam <- list()
       for (m in unique(stats::na.omit(md))) {
         k <- which(md == m)
+        if (weighted_only && !.rp_has_weight(s$map, k)) {
+          lo[[length(lo) + 1L]] <- gone(s$system, m); next
+        }
         al <- dmsa_align(data.frame(cpg = s$map$probe[k],
                                     d = s$map$best_direction[k],
                                     p_plus = s$map$p_plus[k]),
@@ -2385,6 +2435,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       if (length(fam)) out[[s$system]] <- fam
     }
   }
+  if (length(lo)) attr(out, "left_out") <- do.call(rbind, lo)
   out
 }
 
@@ -3321,6 +3372,21 @@ print.dmsa_report <- function(x, ...) {
 ## ONE subject-level tone score before the interaction was fitted, that only
 ## the composite lens is reported because coherence and diffuse do not carry
 ## through a product, and what a slope-on-a-slope actually means in words.
+## one sentence naming what the moderated test left out, by level
+.rp_left_out_words <- function(lo) {
+  by <- split(lo$unit, factor(lo$level, levels = unique(lo$level)))
+  parts <- vapply(names(by), function(lv) {
+    u <- unique(by[[lv]])
+    sprintf("%d %s%s (%s%s)", length(u), lv, if (length(u) == 1L) "" else "s",
+            paste(utils::head(u, 6L), collapse = ", "),
+            if (length(u) > 6L) ", ..." else "")
+  }, character(1))
+  paste0("Left out of the moderated test, as in the main report: ",
+         paste(parts, collapse = "; "),
+         " - no direction call with weight (expected accuracy .50), so no ",
+         "aligned score")
+}
+
 .rp_mod_block <- function(frame, MOD, n_used) {
   hits <- MOD[MOD$selected, , drop = FALSE]
   mw <- .rp_mod_model_words(frame, MOD$outcome[1])

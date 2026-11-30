@@ -621,7 +621,10 @@
 #'   \code{predictor_levels}/\code{outcome_levels} may be given, and each
 #'   requires its matching declaration.
 #' @param moderation,mod,mod2 moderation switch and moderator column(s); see
-#'   the layout note above.
+#'   the layout note above. A unit in which no direction call carries weight
+#'   (every call at an expected accuracy of .50) has no aligned score: the
+#'   moderated test leaves it out, as the main report does, and
+#'   \code{dmsa_report()} lists it in \code{moderation_left_out}.
 #' @param outcome_label,predictor_labels,covariate_labels,mod_label,mod2_label
 #'   Optional display NAMES used in figures and the written report instead of
 #'   raw column names, spelled the way you declared each variable:

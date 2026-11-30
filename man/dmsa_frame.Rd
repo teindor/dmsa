@@ -273,7 +273,10 @@ predictor, so the labels are asked for in those words. Exactly one of
 requires its matching declaration.}
 
 \item{moderation, mod, mod2}{moderation switch and moderator column(s); see
-the layout note above.}
+the layout note above. A unit in which no direction call carries weight
+(every call at an expected accuracy of .50) has no aligned score: the
+moderated test leaves it out, as the main report does, and
+\code{dmsa_report()} lists it in \code{moderation_left_out}.}
 
 \item{outcome_label, predictor_labels, covariate_labels, mod_label, mod2_label}{Optional display NAMES used in figures and the written report instead of
 raw column names, spelled the way you declared each variable:
