@@ -343,6 +343,9 @@ dmsa_report.dmsa_modmed <- function(frame, outdir = ".", overwrite = FALSE,
   tabs <- list(paths = paths, indices = idx, conditional_indirect = cond,
                measurement = .mr_meas_df(x), bootstrap = .mr_ci_df(x),
                coverage = x$coverage)
+  ## 0.99.32: one table per opened system, every unit of every level
+  if (!is.null(x$levels)) for (s in names(x$levels))
+    tabs[[paste0("levels_", s)]] <- x$levels[[s]]$table
   dir.create(file.path(outdir, "figures"), recursive = TRUE,
              showWarnings = FALSE)
   figs <- list(
@@ -374,7 +377,12 @@ dmsa_report.dmsa_modmed <- function(frame, outdir = ".", overwrite = FALSE,
     "- An index is tested by joint significance: every factor must reject.",
     "- Latent roles carry the measurement offsets; a path between two tones is on the true-score scale.",
     if (!is.null(x$w))
-      "- An interaction claim should also survive the quadratic safeguard (`quadratic = TRUE`).")
+      "- An interaction claim should also survive the quadratic safeguard (`quadratic = TRUE`).",
+    if (!is.null(x$levels)) c(
+      sprintf("- Levels: the %s role was opened into its units (%s). `p_unit` is the unit's own joint-significance p; `p_level` corrects within the level and `p_tree` across all levels.",
+              attr(x$levels, "role"), paste(vapply(names(x$levels), function(s) sprintf("%s: %s", s,
+                paste(sprintf("%d %s", x$levels[[s]]$families, names(x$levels[[s]]$families)), collapse = ", ")), character(1)), collapse = "; ")),
+      "- The correction is the permutation maximum of Boca et al. (2014, Bioinformatics 30:214) on the product of the two path correlations. It has no proof of error control; see ?dmsa_modmed."))
   .mr_deliver(x, outdir, tabs, figs, head_lines, notes, stub, overwrite)
 }
 

@@ -280,6 +280,51 @@
 #' @param boot_rung \code{"fixed"} holds every system's measurement rung at
 #'   its full-sample value inside the bootstrap and re-estimates loadings
 #'   only; \code{"ladder"} reruns the ladder per draw.
+#' @param levels The levels at which the opened role is tested, among
+#'   \code{"system"}, \code{"module"}, \code{"gene"} and \code{"probe"}
+#'   (default: all four). One role that is a biological system
+#'   (\code{level_role}) is opened: the same model is fitted once per unit,
+#'   the unit standing where the system stood and every other role as it is.
+#'   Each unit is measured from its lower level: a gene is a latent measured
+#'   from its direction-signed probes, a module from its gene tones, both by
+#'   the ladder of \code{measurement} (a unit with fewer than three
+#'   indicators is a single indicator at \code{single_rel}); a probe is the
+#'   observed CpG under the measurement rule; the system is measured as
+#'   always. The result is returned in \code{$levels} (one entry per opened
+#'   system: \code{table} with one row per unit and effect, the family
+#'   sizes, the number of units that could not be fitted). Columns:
+#'   \code{p_unit}, the unit's own joint-significance p; \code{p_level},
+#'   corrected within the level-local family (the units of the system at
+#'   that level); \code{p_tree}, corrected over all units of all levels. The
+#'   correction is the permutation maximum of Boca et al. (2014): the unit's
+#'   statistic is the product of its two path correlations (each path's
+#'   errors-in-variables statistic as a partial correlation), its weaker
+#'   path is permuted and the stronger held at the observed value, and the
+#'   reference is the maximum over the family; a dual-stage index combines
+#'   its three products by Holm. That rule has no proof of error control:
+#'   Sampson et al. (2018) measured .06 to .08 for a nominal .05 when many
+#'   units carry one true path. The units share two permutation streams,
+#'   so the system row's p in the table is on those streams, while every
+#'   other element of the result is exactly what \code{levels = "system"}
+#'   returns. \code{levels = "system"} skips the levels.
+#' @param level_role Which role is opened: \code{"m"} (default), \code{"x"},
+#'   \code{"w"} or \code{"y"}. A role that holds no system opens nothing.
+#' @param units Optional character vector naming units to keep (gene symbols,
+#'   module ids or names, probe ids); the families are then the units kept.
+#' @param level_correction \code{"boca"} (default) is Algorithm 4 of Boca et
+#'   al. (2014): the weaker path of each unit is permuted.
+#'   \code{"boca_conservative"} is Algorithm S2 of that paper's supplement,
+#'   which its authors give as the more conservative alternative when the
+#'   two path statistics do not share a null distribution: per unit the
+#'   larger of the two permuted products. Its p is never below the
+#'   default's.
+#' @references Boca SM, Sinha R, Cross AJ, Moore SC, Sampson JN (2014).
+#'   Testing multiple biological mediators simultaneously.
+#'   \emph{Bioinformatics} 30, 214-220. \doi{10.1093/bioinformatics/btt633}
+#'
+#'   Sampson JN, Boca SM, Moore SC, Heller R (2018). FWER and FDR control
+#'   when testing multiple mediators. \emph{Bioinformatics} 34, 2418-2424.
+#'   \doi{10.1093/bioinformatics/bty064}
 #' @return An object of class \code{dmsa_modmed}: the roles and their
 #'   measurement, the paths (a-, b- and direct c-prime terms), the
 #'   indices (\code{IE}, \code{IMM}, per X -> M pair when vectors), the
@@ -324,8 +369,12 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
                         alpha_ssc = 0, conditional_at = c(-1, 0, 1),
                         beta_input = TRUE, seed = NULL,
                         pivot = c("hc", "homoscedastic"), strata = NULL,
-                        theta_mm = c("auto", "none"), sensitivities = NULL, B_sens = 1999L) {
+                        theta_mm = c("auto", "none"), sensitivities = NULL, B_sens = 1999L,
+                        levels = c("system", "module", "gene", "probe"), level_role = c("m", "x", "w", "y"),
+                        units = NULL, level_correction = c("boca", "boca_conservative")) {
   measurement <- match.arg(measurement); perm_blocks <- match.arg(perm_blocks); pivot <- match.arg(pivot)
+  levels <- match.arg(levels, c("system", "module", "gene", "probe"), several.ok = TRUE); level_role <- match.arg(level_role)
+  level_correction <- match.arg(level_correction)
   map_level <- match.arg(map_level); module_weights <- match.arg(module_weights); module_score <- match.arg(module_score); pairs <- match.arg(pairs)
   w_on <- match.arg(w_on); boot_rung <- match.arg(boot_rung); theta_mm <- match.arg(theta_mm)
   .args <- mget(setdiff(names(formals(dmsa_modmed)), "sensitivities"))
@@ -430,7 +479,7 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
   sens <- NULL
   if (length(sensitivities)) {
     sensitivities <- match.arg(sensitivities, c("homoscedastic", "unrestricted", "composite_rel", "quadratic", "global_mean_off"), several.ok = TRUE)
-    base <- .args; base$boot <- 0L; base$B <- B_sens
+    base <- .args; base$boot <- 0L; base$B <- B_sens; base$levels <- "system"
     rows <- list()
     for (sv in sensitivities) {
       a <- base
@@ -448,6 +497,24 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
     sens <- do.call(rbind, rows); rownames(sens) <- NULL; attr(sens, "B") <- B_sens
   }
 
+  ## -- the levels below the system (0.99.32) --------------------------------
+  ## Runs LAST, after the bootstrap and the battery, so that every number
+  ## above is drawn from the same random stream as before. One role is
+  ## opened: each of its systems in turn, the other roles as they stand.
+  lv <- NULL
+  open_sys <- vals[letter == level_role & vapply(spec, function(sp) sp$kind == "system", logical(1))]
+  if (length(setdiff(levels, "system")) && length(open_sys)) {
+    lv <- lapply(stats::setNames(open_sys, open_sys), function(s) tryCatch(
+      .lv_run(st, s, meas, x, m, w, y, w_on, direct_moderation, quadratic, covM, covn, B, blocks, bmode, stratav,
+              conditional_at, alpha_ssc, pivot, thm, levels, measurement,
+              if (spec[[s]]$role == "composite") crel[[s]] else single_rel,
+              composite = spec[[s]]$role == "composite", units = units,
+              rule = if (level_correction == "boca") "weaker" else "both"),
+      error = function(e) { warning("levels of '", s, "' not computed: ", conditionMessage(e), call. = FALSE); NULL }))
+    lv <- lv[!vapply(lv, is.null, logical(1))]
+    if (!length(lv)) lv <- NULL else attr(lv, "role") <- level_role
+  }
+
   structure(list(
     call = cl, n = n, B = B, x = x, m = m, w = w, y = y, w_on = w_on,
     direct_moderation = direct_moderation, quadratic = quadratic,
@@ -457,7 +524,7 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
     paths = core$paths, indices = core$indices, conditional = core$conditional,
     estimates = core$estimates, terms = core$terms, ci = ci,
     collinearity = core$collinearity, theta_mm = thm, theta_applied = core$theta_applied,
-    sensitivities = sens,
+    sensitivities = sens, levels = lv,
     perm_blocks = if (!is.null(blockv)) "family-exchange" else perm_blocks,
     pivot = pivot, strata = strata,
     ## the corrected SD of every modeled column (sqrt of the diagonal of the
@@ -503,6 +570,14 @@ print.dmsa_modmed <- function(x, ...) {
   if (!is.null(x$sensitivities)) { cat(sprintf("  sensitivities (B = %d):\n", attr(x$sensitivities, "B"))); sn <- x$sensitivities
     for (md in unique(sn$model)) { k <- sn$model == md & !is.na(sn$term) & grepl("^(IE|IMM)", sn$term)
       cat(sprintf("    %-16s %s\n", md, if (any(k)) paste(sprintf("%s %+.3f (p %.3f)", sn$term[k], sn$estimate[k], sn$p[k]), collapse = "; ") else "failed")) } }
+  if (!is.null(x$levels)) for (s in names(x$levels)) { lv <- x$levels[[s]]; tb <- lv$table
+    cat(sprintf("  levels of %s (role %s; %s; B = %d):\n", s, attr(x$levels, "role"),
+                paste(sprintf("%d %s%s", lv$families, names(lv$families), ifelse(lv$families == 1L, "", "s")), collapse = ", "), lv$B))
+    for (ef in unique(tb$effect)) for (lvl in names(lv$families)) { r <- tb[tb$effect == ef & tb$level == lvl, , drop = FALSE]; r <- r[order(r$p_level, r$p_unit), , drop = FALSE]
+      if (!nrow(r) || lvl == "system") next
+      cat(sprintf("    %-4s %-6s named at .05 within the level: %d of %d; best %s (est %+.4f, p %.4f, level p %.4f, tree p %.4f)\n", ef, lvl,
+                  sum(r$p_level <= .05, na.rm = TRUE), nrow(r), r$name[1], r$estimate[1], r$p_unit[1], r$p_level[1], r$p_tree[1])) }
+    cat("    correction: permutation maximum of Boca et al. (2014); the full table is in $levels\n") }
   if (!is.null(x$ci))
     cat(sprintf("  bootstrap: %d/%d full-pipeline resamples usable, rung %s%s (percentile and basic CIs stored)\n",
                 x$ci$n_ok, x$ci$draws, x$ci$rung, if (x$ci$stepped) sprintf(", %d draws stepped down a rung", x$ci$stepped) else ""))

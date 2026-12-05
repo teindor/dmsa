@@ -1,3 +1,57 @@
+# dmsa 0.99.32
+
+Mediation and moderated mediation at four levels. Nothing a call returned in
+0.99.31 changes: the levels are added to the result in `$levels`.
+
+* **`dmsa_modmed(levels =, level_role =, units =)`.** One role that is a
+  biological system (default the mediator) is opened into system > module >
+  gene > probe: the same model is fitted once per unit, the unit standing
+  where the system stood. `levels` defaults to all four; `levels = "system"`
+  skips them. `units` keeps named units only.
+* **Each unit is measured from its lower level.** A gene is a latent
+  measured from its direction-signed probes, a module from its gene tones,
+  both by the ladder of `measurement` (fewer than three indicators: a single
+  indicator at `single_rel`); a probe is the observed CpG under the
+  measurement rule; the system is measured as before.
+* **Three p-values per unit.** `p_unit` is the unit's own joint-significance
+  p; `p_level` corrects within the level-local family (the units of the
+  system at that level); `p_tree` corrects over all units of all levels.
+* **The correction is the permutation maximum of Boca et al. (2014,
+  Bioinformatics 30:214).** The unit's statistic is the product of its two
+  path correlations; its weaker path is permuted and the stronger held at
+  the observed value; the reference is the maximum over the family. dmsa's
+  paths are errors-in-variables statistics, each expressed as a partial
+  correlation. A dual-stage index combines its three products by Holm. The
+  rule has no proof of error control (Sampson et al. 2018 measured .06 to
+  .08 at a nominal .05). In simulation of this implementation (n = 400,
+  units correlated .3 within kind, B = 199; families of 15, 74 and 400
+  units), the rate of naming any unit that is not a mediator was .005 to
+  .013 with every path null and .035 to .075 when many units carry one true
+  path, against a nominal .05. A second simulation added measurement error
+  through the package's own code (a third of the units observed probes, a
+  third two-indicator genes at the fixed `single_rel` whatever their true
+  reliability, a third five-indicator modules on the ladder; true
+  reliabilities from very low to high; n = 150 and 400): .005 to .025 with
+  every path null and .030 to .065 with one true path in many units, in the
+  level-local families and over the whole tree. In it the two path tests
+  of a unit rejected a true zero at .043 to .059.
+* **`level_correction = "boca_conservative"`** is Algorithm S2 of that
+  paper's supplement, the authors' alternative when the two path statistics
+  do not share a null distribution: per unit the larger of the two permuted
+  products. Its p is never below the default's. In both simulations the
+  two rules differed by at most .003 in error rate and .005 in power.
+* **`dmsa_mediate(levels =)`** defaults to `"system"` and is then exactly
+  as it was; asking for lower levels hands the call to `dmsa_modmed()`.
+* **`dmsa_report()` and `print()`** show the levels: one table per opened
+  system (`tables/levels_<system>`), and a line per level on the console.
+* **Engine untouched.** `.mm_core_v()` takes an optional hook so that a path
+  test can run on a permutation stream shared by the units; with no hook it
+  is the code of 0.99.31. The stream statistic is tested identical to the
+  engine's on the same permutations; its permuted values are computed in
+  matrix form, all permutations of a slice at once, and tested against a
+  one-at-a-time loop. In the levels only the paths that enter a product
+  are permuted. New tests: `test-levels-mediation.R`.
+
 # dmsa 0.99.31
 
 A moderated report no longer stops on a unit without directional weight. No

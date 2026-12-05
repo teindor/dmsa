@@ -44,7 +44,11 @@ dmsa_modmed(
   strata = NULL,
   theta_mm = c("auto", "none"),
   sensitivities = NULL,
-  B_sens = 1999L
+  B_sens = 1999L,
+  levels = c("system", "module", "gene", "probe"),
+  level_role = c("m", "x", "w", "y"),
+  units = NULL,
+  level_correction = c("boca", "boca_conservative")
 )
 }
 \arguments{
@@ -215,6 +219,48 @@ pair of latent mediators (lavaan) and applies theta_MM by the .10 rule;
 permutations and returned as one table (\code{$sensitivities}).}
 
 \item{B_sens}{permutations of each sensitivity re-run.}
+
+\item{levels}{The levels at which the opened role is tested, among
+\code{"system"}, \code{"module"}, \code{"gene"} and \code{"probe"}
+(default: all four). One role that is a biological system
+(\code{level_role}) is opened: the same model is fitted once per unit,
+the unit standing where the system stood and every other role as it is.
+Each unit is measured from its lower level: a gene is a latent measured
+from its direction-signed probes, a module from its gene tones, both by
+the ladder of \code{measurement} (a unit with fewer than three
+indicators is a single indicator at \code{single_rel}); a probe is the
+observed CpG under the measurement rule; the system is measured as
+always. The result is returned in \code{$levels} (one entry per opened
+system: \code{table} with one row per unit and effect, the family
+sizes, the number of units that could not be fitted). Columns:
+\code{p_unit}, the unit's own joint-significance p; \code{p_level},
+corrected within the level-local family (the units of the system at
+that level); \code{p_tree}, corrected over all units of all levels. The
+correction is the permutation maximum of Boca et al. (2014): the unit's
+statistic is the product of its two path correlations (each path's
+errors-in-variables statistic as a partial correlation), its weaker
+path is permuted and the stronger held at the observed value, and the
+reference is the maximum over the family; a dual-stage index combines
+its three products by Holm. That rule has no proof of error control:
+Sampson et al. (2018) measured .06 to .08 for a nominal .05 when many
+units carry one true path. The units share two permutation streams,
+so the system row's p in the table is on those streams, while every
+other element of the result is exactly what \code{levels = "system"}
+returns. \code{levels = "system"} skips the levels.}
+
+\item{level_role}{Which role is opened: \code{"m"} (default), \code{"x"},
+\code{"w"} or \code{"y"}. A role that holds no system opens nothing.}
+
+\item{units}{Optional character vector naming units to keep (gene symbols,
+module ids or names, probe ids); the families are then the units kept.}
+
+\item{level_correction}{\code{"boca"} (default) is Algorithm 4 of Boca et
+al. (2014): the weaker path of each unit is permuted.
+\code{"boca_conservative"} is Algorithm S2 of that paper's supplement,
+which its authors give as the more conservative alternative when the
+two path statistics do not share a null distribution: per unit the
+larger of the two permuted products. Its p is never below the
+default's.}
 }
 \value{
 An object of class \code{dmsa_modmed}: the roles and their
@@ -276,4 +322,13 @@ fit <- dmsa_modmed(dat, methylation = B, map = "alpha", x = "hpa",
                    covariates = "age", chip = "chip", block = "fam",
                    B = 19, seed = 1)
 fit
+}
+\references{
+Boca SM, Sinha R, Cross AJ, Moore SC, Sampson JN (2014).
+  Testing multiple biological mediators simultaneously.
+  \emph{Bioinformatics} 30, 214-220. \doi{10.1093/bioinformatics/btt633}
+
+  Sampson JN, Boca SM, Moore SC, Heller R (2018). FWER and FDR control
+  when testing multiple mediators. \emph{Bioinformatics} 34, 2418-2424.
+  \doi{10.1093/bioinformatics/bty064}
 }

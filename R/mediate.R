@@ -643,6 +643,11 @@
 #'   block must lie inside one stratum); without \code{block}, residuals
 #'   permute within stratum. The registered use is the after-wave of the
 #'   before/after builds.
+#' @param levels,level_role,units,level_correction The levels below the system, as in
+#'   \code{\link{dmsa_modmed}}. The default \code{"system"} leaves this
+#'   function exactly as it was. Asking for \code{"module"}, \code{"gene"}
+#'   or \code{"probe"} hands the whole call to \code{dmsa_modmed()} (said
+#'   on the console), whose module tones are the majority builder's.
 #' @return An object of class \code{dmsa_mediate}: per-system measurement
 #'   tables, path coefficient tables with permutation p per path, indices
 #'   of moderated mediation with joint-significance + Holm p, conditional
@@ -683,9 +688,13 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
                          B = 1999L, boot = 0L, alpha_ssc = 0,
                          conditional_at = c(-1, 0, 1),
                          beta_input = TRUE, seed = NULL,
-                         pivot = c("hc", "homoscedastic"), strata = NULL) {
+                         pivot = c("hc", "homoscedastic"), strata = NULL,
+                         levels = "system", level_role = c("m", "x", "w", "y"), units = NULL,
+                         level_correction = c("boca", "boca_conservative")) {
   measurement <- match.arg(measurement)
   perm_blocks <- match.arg(perm_blocks)
+  levels <- match.arg(levels, c("system", "module", "gene", "probe"), several.ok = TRUE)
+  level_role <- match.arg(level_role)
   pivot <- match.arg(pivot)
   model <- match.arg(model)
   map_level <- match.arg(map_level)
@@ -694,14 +703,23 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
   ## 0.99.14: several PARALLEL mediators live in the general core;
   ## dmsa_mediate() hands them over with its own model coding (several X
   ## were always native here)
-  if (length(m) > 1L)
+  ## 0.99.32: the levels below the system live in the general core too. Asked
+  ## for, the call is handed over whole, so the system row and the units come
+  ## from ONE tone builder (dmsa_modmed's) - said once on the console.
+  .lv_handoff <- length(setdiff(levels, "system")) > 0L
+  if (.lv_handoff && length(m) == 1L)
+    message("dmsa_mediate(): levels below the system are computed by dmsa_modmed(); the call is handed over ",
+            "(its module tones are the majority builder's, so the system result can differ from dmsa_mediate(levels = \"system\")).")
+  if (length(m) > 1L || .lv_handoff)
     return(dmsa_modmed(data, methylation = methylation, map = map, x = x, m = m, w = w, y = outcome,
                        w_on = "a", direct_moderation = identical(model, "8"), covariates = covariates,
                        measurement = measurement, min_module_probes = min_module_probes, single_rel = single_rel,
                        module_weights = module_weights, measure_covariates = measure_covariates, sex = sex,
                        global_mean = global_mean, chip = chip, block = block, perm_blocks = perm_blocks,
                        map_level = map_level, tissue = tissue, pairs = pairs, B = B, boot = boot, alpha_ssc = alpha_ssc,
-                       conditional_at = conditional_at, beta_input = beta_input, seed = seed, pivot = pivot, strata = strata))
+                       conditional_at = conditional_at, beta_input = beta_input, seed = seed, pivot = pivot, strata = strata,
+                       levels = levels, level_role = level_role, units = units,
+                       level_correction = match.arg(level_correction)))
   if (!is.null(seed)) {
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.

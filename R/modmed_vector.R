@@ -15,7 +15,7 @@
 
 .mm_core_v <- function(meas, x, m, w, y, w_on, direct_moderation, quadratic, covM, covn,
                        B, blocks, block_mode, conditional_at, alpha_ssc, pivot = "hc", strata = NULL,
-                       theta_mm = NULL) {
+                       theta_mm = NULL, fl_hook = NULL) {
   n <- length(meas[[y]]$f)
   nm <- c(x, m, if (!is.null(w)) w, y)
   Fs <- vapply(nm, function(v) meas[[v]]$f - mean(meas[[v]]$f), numeric(n)); colnames(Fs) <- nm
@@ -53,7 +53,11 @@
   sq_m <- if (quadratic) paste0(unique(c(x, w)), "^2") else character()
   sq_y <- if (quadratic) paste0(unique(c(m, x, w)), "^2") else character()
   mx <- c(a_terms, sq_m, covn); yx <- c(y_terms, sq_y, covn)
-  fl <- function(xn, yn, tm, Vy) .med_fl(D, mm$S, xn, yn, tm, n, B, blocks, Vy = Vy, block_mode = block_mode, Sobs = mm$Sobs, pivot = pivot, strata = strata)
+  ## fl_hook (0.99.32): NULL = the engine's own test, exactly as before. The
+  ## level functions pass a hook that computes the SAME statistic against an
+  ## external permutation stream shared by the units of a level.
+  fl <- if (is.null(fl_hook)) function(xn, yn, tm, Vy) .med_fl(D, mm$S, xn, yn, tm, n, B, blocks, Vy = Vy, block_mode = block_mode, Sobs = mm$Sobs, pivot = pivot, strata = strata) else
+    function(xn, yn, tm, Vy) fl_hook(D, mm$S, mm$Sobs, xn, yn, tm, n)
   paths <- list()
   ## the scalar call order (a-terms, b[m], the direct terms, b[m:w], c'[x:w], squares) per mediator
   for (mj in m) for (tm in a_terms) paths[[paste0("a[", tm, if (length(m) > 1L) paste0("->", mj) else "", "]")]] <- fl(mx, mj, tm, Vof(mj))

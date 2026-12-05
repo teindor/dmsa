@@ -34,7 +34,11 @@ dmsa_mediate(
   beta_input = TRUE,
   seed = NULL,
   pivot = c("hc", "homoscedastic"),
-  strata = NULL
+  strata = NULL,
+  levels = "system",
+  level_role = c("m", "x", "w", "y"),
+  units = NULL,
+  level_correction = c("boca", "boca_conservative")
 )
 }
 \arguments{
@@ -169,6 +173,12 @@ disturbance its interaction test ran at .09-.10; the HC pivot holds
 block must lie inside one stratum); without \code{block}, residuals
 permute within stratum. The registered use is the after-wave of the
 before/after builds.}
+
+\item{levels, level_role, units, level_correction}{The levels below the system, as in
+\code{\link{dmsa_modmed}}. The default \code{"system"} leaves this
+function exactly as it was. Asking for \code{"module"}, \code{"gene"}
+or \code{"probe"} hands the whole call to \code{dmsa_modmed()} (said
+on the console), whose module tones are the majority builder's.}
 }
 \value{
 An object of class \code{dmsa_mediate}: per-system measurement
