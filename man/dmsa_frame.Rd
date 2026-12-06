@@ -64,7 +64,8 @@ dmsa_frame(
   plot_type = c("png", "pdf"),
   table_type = c("html", "docx", "rtf"),
   outdir = "dmsa_output",
-  autofix = TRUE
+  autofix = TRUE,
+  random_sets = 2000
 )
 }
 \arguments{
@@ -378,6 +379,23 @@ a piped log unreadable, so it is off under \code{Rscript} and in tests.}
 it this is silently a no-op.}
 
 \item{autofix}{TRUE: the test drive corrects what is safely correctable and}
+
+\item{random_sets}{Number of random gene sets each system and module is
+compared with in \code{\link{dmsa_report}} (default 2000);
+\code{FALSE} or \code{0} turns the comparison off. The permutation p
+values of the report ask whether a unit is associated with the outcome
+at all; \code{p_random} asks whether it is associated more than a random
+set of reference genes of the same size. The random sets are drawn from
+every gene of the reference that carries a weighted direction call on a
+measured CpG, also when \code{systems} selects only some systems. A named
+unit with \code{p_random} below \code{alpha} is labeled
+\code{"high"} confidence, the other named units
+\code{"moderate-to-low"}; no unit is removed, and the existing p values
+and the naming rule do not change. The grade is advisory: a named unit
+graded \code{"moderate-to-low"} remains a plausible finding, and which
+units to carry forward is the analyst's decision. \code{p_random} is
+not adjusted for the number of units. A reference with fewer than 50
+genes has no usable background, and \code{p_random} is then \code{NA}.}
 }
 \value{
 object of class \code{dmsa_frame}.

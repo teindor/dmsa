@@ -1712,6 +1712,19 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
               "tables/shape.csv has every unit's raw and adjusted p.")
   }
 
+  ## ---- the comparison against random gene sets ---------------------------
+  ## Added columns only (p_random, z_random, confidence): nothing above reads
+  ## them, and they are attached after every figure so that no figure, no p
+  ## value and no naming decision can depend on them. R/random_sets.R.
+  RS <- NULL
+  if (!is.null(RES) && (frame$random_sets %||% 0L) > 0L) {
+    RS <- .rp_try("random sets", do.call(rbind, lapply(frame$outcome,
+      function(oc) .rs_compare(frame, oc,
+                               intersect(levels_on, c("system", "module"))))))
+    RES <- .rs_attach(RES, RS, frame$alpha %||% .05)
+    .rs_console(frame, RES)
+  }
+
   bar$tick()                                   # figures done
   ## ---- tables ------------------------------------------------------------
   tabs <- character(0)
@@ -1728,7 +1741,8 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                           "q_unit", "q_unit_dep", "null_alarm_bh", "selected",
                           "p_union_exact", "exact_confirmed",
                           "p_omnibus_adj", "omnibus_confirmed",
-                          "fwer_realized"),
+                          "fwer_realized",
+                          "p_random", "z_random", "confidence"),
                         names(RES))
       .rp_write_table(.rp_add_unit_label(frame, RES[, keep]), file.path(outdir, "tables", "units"),
                       frame, "DMSA - every unit, three lenses")
@@ -1745,6 +1759,16 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       .rp_write_table(.rp_add_unit_label(frame, hits), file.path(outdir, "tables", "hits"), frame,
                       "DMSA - units surviving their level-local family")
       tabs <- c(tabs, file.path(outdir, "tables", c("units", "hits")))
+      if (!is.null(RS) && nrow(RS)) {
+        ## The added table must not move the session's random stream: gt
+        ## draws a random id for every HTML table it writes, so one more
+        ## table would leave the stream a few draws further on than with
+        ## random_sets = FALSE. The stream is put back where it was.
+        withr::with_preserve_seed(
+          .rp_write_table(RS, file.path(outdir, "tables", "random_sets"), frame,
+                          "DMSA - systems and modules against random gene sets"))
+        tabs <- c(tabs, file.path(outdir, "tables", "random_sets"))
+      }
     }
     if (!is.null(MOD)) {
       .rp_write_table(.rp_add_unit_label(frame, MOD), file.path(outdir, "tables", "moderation"), frame,
@@ -2294,6 +2318,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     ## (\u2020 / \u2021) were written as "<U+2020>" under a C/POSIX locale,
     ## because writeLines() translates to the native encoding first - even
     ## through a UTF-8 connection. useBytes writes the UTF-8 bytes as they are.
+    if (!is.null(RES)) md <- c(md, .rs_summary_md(frame, RES, RS))
     writeLines(enc2utf8(md), smy, useBytes = TRUE)
   }
 
@@ -2331,6 +2356,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
 
   structure(list(results = RES, moderation = MOD,
                  moderation_left_out = MOD_OUT, shape = SHAPE,
+                 random_sets = RS,
                  probes = probe_res, qc = .rp_qc_rows(),
                  bridge = bridge, figures = figs, tables = tabs,
                  summary = if (frame$summary) smy else NULL,
@@ -3801,6 +3827,8 @@ print.dmsa_report <- function(x, ...) {
     "| `p_union_exact` | second-level Westfall-Young calibration of the any-lens rule's best lens | lenses AND family, exactly | no - optional synthesis; it does not gate naming |",
     "| `p_omnibus` | ACAT combination of the three raw lens p's | lenses only (one valid combined test); NOT the family | no - optional synthesis; never a verdict on its own |",
     "| `p_omnibus_adj` | permutation minP of the omnibus across the family | lenses AND family, exactly | no - CONFIRMS a named unit (double dagger, `omnibus_confirmed`) |",
+    if ((frame$random_sets %||% 0L) > 0L)
+      "| `p_random`, `z_random`, `confidence` | the system or module against random gene sets of the same size drawn from the reference (see 'Named units against random gene sets') | nothing (per unit) | no - it GRADES a named unit: `high` confidence when `p_random` is below alpha, `moderate-to-low` otherwise |",
     "",
     paste("So: name by `selected` (calibrated q at or below the FDR level",
           "within the unit's own family), report the carrying lens, the q and",

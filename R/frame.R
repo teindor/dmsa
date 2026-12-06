@@ -711,6 +711,22 @@
 #' @param weighting Character. Probe weighting engine within a unit: \code{"combined"} (default) fuses the flat and reliability statistics on one shared permutation stream, \code{"flat"} weights every usable aligned probe equally, \code{"reliability"} weights each probe by its item-rest correlation with the rest of its unit. Weights are computed from methylation alone, so the permutation null is unaffected.
 #' @param w_floor Numeric. Lower bound applied to reliability weights before normalisation, so a single poorly behaved probe cannot be driven to zero influence. Ignored when \code{weighting = "flat"}.
 #'   records it; FALSE: strict errors instead.
+#' @param random_sets Number of random gene sets each system and module is
+#'   compared with in \code{\link{dmsa_report}} (default 2000);
+#'   \code{FALSE} or \code{0} turns the comparison off. The permutation p
+#'   values of the report ask whether a unit is associated with the outcome
+#'   at all; \code{p_random} asks whether it is associated more than a random
+#'   set of reference genes of the same size. The random sets are drawn from
+#'   every gene of the reference that carries a weighted direction call on a
+#'   measured CpG, also when \code{systems} selects only some systems. A named
+#'   unit with \code{p_random} below \code{alpha} is labeled
+#'   \code{"high"} confidence, the other named units
+#'   \code{"moderate-to-low"}; no unit is removed, and the existing p values
+#'   and the naming rule do not change. The grade is advisory: a named unit
+#'   graded \code{"moderate-to-low"} remains a plausible finding, and which
+#'   units to carry forward is the analyst's decision. \code{p_random} is
+#'   not adjusted for the number of units. A reference with fewer than 50
+#'   genes has no usable background, and \code{p_random} is then \code{NA}.
 #' @return object of class \code{dmsa_frame}.
 #' @examples
 #' set.seed(42)
@@ -764,8 +780,10 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                        progress = interactive(), beep = FALSE,
                        plot_type = c("png", "pdf"),
                        table_type = c("html", "docx", "rtf"),
-                       outdir = "dmsa_output", autofix = TRUE) {
+                       outdir = "dmsa_output", autofix = TRUE,
+                       random_sets = 2000) {
   .fr_explicit <- !missing(frame_role)
+  random_sets <- .rs_arg(random_sets)
   if (!is.numeric(fdr) || length(fdr) != 1L || !is.finite(fdr) ||
       fdr <= 0 || fdr >= 1)
     stop("`fdr` must be a single number between 0 and 1 (default .10)",
@@ -1328,6 +1346,9 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   ## 1.1.0 bug counted untestable genes across ALL systems in the data)
 
   sys_tab <- unique(mp[, c("system_id", "system")])
+  ## the whole reference map, before `systems =` narrows it: the background of
+  ## the comparison against random gene sets (R/random_sets.R)
+  mp_all <- mp
   if (!is.null(systems)) {
     sys_tab <- .frame_pick_systems(systems, sys_tab, cs)
     gone <- attr(sys_tab, "absent")
@@ -1821,6 +1842,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                        sprintf("costliest column: %s (%d missing)",
                                worst, max(loss)))
   base <- data[cc, , drop = FALSE]
+  .rs_rows <- which(cc)
   if (nrow(base) < 30)
     stop("only ", nrow(base), " complete rows remain - too few", call. = FALSE)
   ## blocks that survive as singletons are not blocks.
@@ -1966,6 +1988,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
              call. = FALSE)
       BE <- BE[keep_r, , drop = FALSE]
       base <- base[keep_r, , drop = FALSE]
+      .rs_rows <- .rs_rows[keep_r]
       ## the analysable row set just changed: factor levels and the
       ## exchangeability blocks must be re-derived on it, not inherited.
       if (.nz(chip)) base[[chip]] <- droplevels(factor(base[[chip]]))
@@ -2028,6 +2051,32 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     cor <- .frame_note(cor, "methylation", "beta values detected",
                        "converted to M-values (log2 b/(1-b), eps 1e-4)")
   M <- mv$M
+
+  ## ---- background for the comparison against random gene sets -------------
+  ## Per-probe fits of every measured CpG of the whole reference, kept on the
+  ## frame so dmsa_report() can compare each system and module with random
+  ## gene sets of the same size. Nothing else in the frame reads it. A failure
+  ## here never stops the frame: the comparison is then reported as not run.
+  background <- NULL
+  if (random_sets > 0L) {
+    background <- tryCatch(
+      .rs_build_background(mp_all, M, .rs_rows, data, methylation, pair_rt,
+                           isTRUE(mv$converted), base, outcome, covariates,
+                           chip, chip_random),
+      error = function(e) structure(list(), why = conditionMessage(e)))
+    if (!length(background)) {
+      cor <- .frame_note(cor, "random sets", "background not built",
+                         paste0("the comparison against random gene sets is ",
+                                "not run (", attr(background, "why") %||%
+                                  "no usable background column", ")"))
+      background <- NULL
+    } else if (length(background$why))
+      cor <- .frame_note(cor, "random sets",
+                         paste(names(background$why), collapse = ", "),
+                         paste0("no comparison against random gene sets for ",
+                                "this outcome: ",
+                                paste(unique(background$why), collapse = "; ")))
+  }
 
   ## ---- TEST DRIVE 2: design rank audit ------------------------------------
   ff <- stats::as.formula(paste("~", paste(
@@ -2319,7 +2368,11 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     pair_ledger = if (!is.null(pair_rt)) pair_rt$ledger else NULL,
     measurements = if (!is.null(pair_rt)) pair_rt$measurements else NULL,
     kappa = kappa_, log2_permutations = as.numeric(logperm),
-    block_sizes = bt, pilot = NULL), class = "dmsa_frame")
+    block_sizes = bt, pilot = NULL,
+    ## the comparison against random gene sets (R/random_sets.R): how many
+    ## sets, and the per-probe fits of the whole reference
+    random_sets = random_sets, background = background),
+    class = "dmsa_frame")
 
   ## ---- TEST DRIVE 5: B = 49 pilot on the smallest system ------------------
   smallest <- names(sets)[which.min(vapply(sets, function(s)

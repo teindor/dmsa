@@ -1,3 +1,51 @@
+# dmsa 0.99.33
+
+`dmsa_report()` compares every system and module with random gene sets of the
+same size, by default. No result that 0.99.32 returned changes: the
+comparison adds three columns and reads nothing else.
+
+* **Why.** The permutation p values of the report ask whether a unit is
+  associated with the outcome at all. When an outcome moves much of the
+  reference (age does), nearly every system and module passes that question.
+  `p_random` asks the second one: is the unit associated more than a random
+  set of reference genes of its size?
+* **New columns in `results`, `tables/units.csv` and `tables/hits.csv`:**
+  `p_random`, `z_random` and `confidence`. A named system or module with
+  `p_random` below `alpha` is graded `"high"` confidence; the other named
+  units are graded `"moderate-to-low"`. The grade is advisory. No unit is
+  removed, and a unit graded `"moderate-to-low"` remains a plausible finding;
+  which units to carry forward is the analyst's decision. Gene and probe rows,
+  and units that were not named, carry no grade.
+* **New argument `dmsa_frame(random_sets = 2000)`**, the number of random gene
+  sets per unit. `random_sets = FALSE` (or `0`) turns the comparison off; the
+  three columns are then absent and the output is that of 0.99.32.
+* **How it is computed.** The score of a set is the expected-sign z of
+  `dmsa_test()`, from each CpG's least-squares slope under the frame's fixed
+  terms (a chip fitted as a random intercept enters these fits as a fixed
+  factor). A system uses its genes with a polarity sign in the reference; a
+  module is scored on its direction calls alone, as the module level is. Each
+  random set has the same number of genes, drawn without replacement from
+  every gene of the reference that carries a weighted direction call on a
+  measured CpG, also when `systems =` selects only some systems. `p_random`
+  is two-sided around the median score of the random sets.
+* **Where it is reported.** A section of `summary.md`, "Named units against
+  random gene sets"; one console line; the new table
+  `tables/random_sets.csv` (score, center and spread of the random sets,
+  number of genes used); a row of the column glossary; and the element
+  `random_sets` of the returned object.
+* **Limits, stated in the summary.** The random sets are drawn from the
+  reference, not from the genome, and they treat genes as independent.
+  `p_random` is not adjusted for the number of units. A reference with fewer
+  than 50 usable genes, or an outcome that is not one numeric term of the
+  model, gets no comparison, and the summary says so.
+* With a seed on the frame the draws are reproducible, a unit's result does
+  not depend on which other systems the frame holds, and the session's random
+  stream is left where it was. With `seed = NULL` the draws advance the
+  session's stream, as everywhere else in the package. The added table
+  `tables/random_sets` is written without moving the session's stream (gt
+  draws a random id for every HTML table it writes).
+* New file `R/random_sets.R`; new tests `test-random-sets.R`.
+
 # dmsa 0.99.32
 
 Mediation and moderated mediation at four levels. Nothing a call returned in
