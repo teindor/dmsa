@@ -1713,7 +1713,8 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
   }
 
   ## ---- the comparison against random gene sets ---------------------------
-  ## Added columns only (p_random, z_random, confidence): nothing above reads
+  ## Added columns only (p_random, z_random, p_random_diffuse, p_random_any,
+  ## confidence): nothing above reads
   ## them, and they are attached after every figure so that no figure, no p
   ## value and no naming decision can depend on them. R/random_sets.R.
   RS <- NULL
@@ -1742,7 +1743,8 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                           "p_union_exact", "exact_confirmed",
                           "p_omnibus_adj", "omnibus_confirmed",
                           "fwer_realized",
-                          "p_random", "z_random", "confidence"),
+                          "p_random", "z_random", "p_random_diffuse",
+                          "p_random_any", "confidence"),
                         names(RES))
       .rp_write_table(.rp_add_unit_label(frame, RES[, keep]), file.path(outdir, "tables", "units"),
                       frame, "DMSA - every unit, three lenses")
@@ -3828,7 +3830,7 @@ print.dmsa_report <- function(x, ...) {
     "| `p_omnibus` | ACAT combination of the three raw lens p's | lenses only (one valid combined test); NOT the family | no - optional synthesis; never a verdict on its own |",
     "| `p_omnibus_adj` | permutation minP of the omnibus across the family | lenses AND family, exactly | no - CONFIRMS a named unit (double dagger, `omnibus_confirmed`) |",
     if ((frame$random_sets %||% 0L) > 0L)
-      "| `p_random`, `z_random`, `confidence` | the system or module against random gene sets of the same size drawn from the reference (see 'Named units against random gene sets') | nothing (per unit) | no - it GRADES a named unit: `high` confidence when `p_random` is below alpha, `moderate-to-low` otherwise |",
+      "| `p_random`, `z_random`, `p_random_diffuse`, `p_random_any`, `confidence` | the system or module against random gene sets of the same size drawn from the reference (see 'Named units against random gene sets'): `p_random` on the direction-aligned score, `p_random_diffuse` on the non-directional score of the diffuse lens, `p_random_any` one comparison over both | nothing (per unit) | no - it GRADES a named unit: `high` confidence when `p_random_any` is below alpha, `moderate-to-low` otherwise |",
     "",
     paste("So: name by `selected` (calibrated q at or below the FDR level",
           "within the unit's own family), report the carrying lens, the q and",

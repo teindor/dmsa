@@ -1,3 +1,40 @@
+# dmsa 0.99.34
+
+The comparison against random gene sets now asks both questions the report
+asks. No result that 0.99.33 returned changes except the `confidence` grade,
+which now reads the joint comparison (PI rulings 2026-12-06).
+
+* **Why.** `p_random` (0.99.33) compares a unit's direction-aligned score
+  with random gene sets. The report itself also has a non-directional lens
+  (diffuse): a unit's probes can be associated with the outcome without a
+  common direction. Age in saliva is the case that showed it: the report
+  names the ageing system, engines without direction rank it first, and the
+  direction-aligned comparison alone does not.
+* **New columns in `results`, `tables/units.csv` and `tables/hits.csv`:**
+  `p_random_diffuse`, the unit against the same random gene sets on the
+  non-directional score of the diffuse lens (the mean of the probes' squared
+  slopes, weighted by the confidence of each direction call; upper tail), and
+  `p_random_any`, one comparison over both scores: each score is put on the
+  scale of its own random sets, the more extreme of the two is taken, and the
+  unit is compared with the same quantity of every random set. Asking two
+  questions therefore does not double the chance of a low value.
+* **`confidence` reads `p_random_any`.** A named system or module is graded
+  `high` when `p_random_any` is below `alpha`, `moderate-to-low` otherwise.
+  A unit that stood out on direction alone can lose the grade, and a unit
+  that stands out without a common direction can gain it.
+* **Unchanged.** `p_random` and `z_random` are the values of 0.99.33, draw
+  for draw: both scores are read on the same random sets and the new score
+  needs no draw of its own. A system is compared on its genes with a polarity
+  sign, a module on every member gene, as in the report's own tests. Every
+  permutation p value, the naming rule and `random_sets = FALSE` are as
+  before.
+* `tables/random_sets.csv` and `report$random_sets` gain `q_set`,
+  `random_center_diffuse`, `random_spread_diffuse`, `z_random_diffuse`,
+  `p_random_diffuse` and `p_random_any`. The summary section and the help of
+  `dmsa_frame(random_sets =)` say that these values are a relative comparison
+  among the reference genes, not a calibrated significance test.
+* Tests in `test-random-sets.R`.
+
 # dmsa 0.99.33
 
 `dmsa_report()` compares every system and module with random gene sets of the

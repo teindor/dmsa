@@ -715,18 +715,26 @@
 #'   compared with in \code{\link{dmsa_report}} (default 2000);
 #'   \code{FALSE} or \code{0} turns the comparison off. The permutation p
 #'   values of the report ask whether a unit is associated with the outcome
-#'   at all; \code{p_random} asks whether it is associated more than a random
-#'   set of reference genes of the same size. The random sets are drawn from
+#'   at all; the comparison asks whether it is associated more than a random
+#'   set of reference genes of the same size, in two ways. \code{p_random}
+#'   reads the direction-aligned score (a shift along the direction calls);
+#'   \code{p_random_diffuse} reads the non-directional score of the diffuse
+#'   lens (association whichever way each probe points; upper tail);
+#'   \code{p_random_any} is one comparison over both, on the same random
+#'   sets, so that asking two questions does not double the chance of a low
+#'   value. The random sets are drawn from
 #'   every gene of the reference that carries a weighted direction call on a
 #'   measured CpG, also when \code{systems} selects only some systems. A named
-#'   unit with \code{p_random} below \code{alpha} is labeled
+#'   unit with \code{p_random_any} below \code{alpha} is labeled
 #'   \code{"high"} confidence, the other named units
 #'   \code{"moderate-to-low"}; no unit is removed, and the existing p values
 #'   and the naming rule do not change. The grade is advisory: a named unit
 #'   graded \code{"moderate-to-low"} remains a plausible finding, and which
-#'   units to carry forward is the analyst's decision. \code{p_random} is
-#'   not adjusted for the number of units. A reference with fewer than 50
-#'   genes has no usable background, and \code{p_random} is then \code{NA}.
+#'   units to carry forward is the analyst's decision. The values say how far
+#'   a unit stands out among the reference genes: a relative comparison, not
+#'   a calibrated significance test, and not adjusted for the number of
+#'   units. A reference with fewer than 50 genes has no usable background,
+#'   and the values are then \code{NA}.
 #' @return object of class \code{dmsa_frame}.
 #' @examples
 #' set.seed(42)

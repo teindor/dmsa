@@ -13,10 +13,17 @@
 ##      rest is graded "high";
 ##   4. the background is the whole reference, also when `systems =` selects
 ##      a few systems.
+##   5. (0.99.34, PI rulings 2026-12-06) the comparison asks both questions
+##      the report asks: p_random on the direction-aligned score,
+##      p_random_diffuse on the non-directional score of the diffuse lens, on
+##      the same random sets, and p_random_any as one comparison over both;
+##      the grade reads p_random_any; p_random and z_random are those of
+##      0.99.33, draw for draw.
 ## The pair table is injected through options(dmsa.pair_table = ...), so the
 ## tests run on made-up data whose content is known.
 
-.rs_new <- c("p_random", "z_random", "confidence")
+.rs_new <- c("p_random", "z_random", "p_random_diffuse", "p_random_any",
+             "confidence")
 
 ## made-up data on the bundled Alpha reference: `per_gene` CpGs per gene,
 ## `global` moves every CpG along its direction call, `planted` moves the
@@ -144,14 +151,14 @@ test_that("nothing dmsa_report() returned before changes, on or off", {
                                                               "hits.csv")))))
   sm_on <- readLines(r_on$summary); sm_off <- readLines(r_off$summary)
   expect_true(any(grepl("^## Named units against random gene sets", sm_on)))
-  expect_true(any(grepl("^\\| `p_random`, `z_random`, `confidence`", sm_on)))
+  expect_true(any(grepl("^\\| `p_random`, `z_random`, `p_random_diffuse`", sm_on)))
   expect_false(any(grepl("random gene sets|p_random", sm_off)))
   ## the section closes the file and the glossary gains one row; every other
   ## line of the summary is the one written with the comparison off
   drop_clock <- function(z) z[!grepl("^Runtime:", z)]
   head_on <- sm_on[seq_len(grep("^## Named units against random gene sets",
                                 sm_on) - 2L)]
-  head_on <- head_on[!grepl("^\\| `p_random`, `z_random`, `confidence`",
+  head_on <- head_on[!grepl("^\\| `p_random`, `z_random`, `p_random_diffuse`",
                             head_on)]
   expect_identical(drop_clock(head_on), drop_clock(sm_off))
 })
@@ -177,6 +184,8 @@ test_that("the score is dmsa_test()'s and p_random is an independent loop's", {
   m <- 2 * pr$probability_plus1 - 1
   num <- tapply(m * pr$b / pr$se^2, pr$target_gene, sum)
   den <- tapply(m^2 / pr$se^2, pr$target_gene, sum)
+  qn <- tapply(abs(m) * pr$b^2, pr$target_gene, sum)
+  qw <- tapply(abs(m), pr$target_gene, sum)
   pool <- names(den)
   seed_of <- function(seed, level, sid, unit) {
     key <- utf8ToInt(paste(level, sid, unit, sep = "|"))
@@ -212,16 +221,80 @@ test_that("the score is dmsa_test()'s and p_random is an independent loop's", {
                  tolerance = 1e-8)
     ## (b) p_random from a loop written here, on the lm() fits
     set.seed(seed_of(5, u$level, sid, u$unit))
-    zr <- numeric(2000)
+    zr <- numeric(2000); qr <- numeric(2000)
     for (j in seq_len(2000)) {
       ix <- sample.int(length(pool), length(g))
       zr[j] <- sum(sample(w) * num[ix]) / sqrt(sum(den[ix]))
+      qr[j] <- sum(qn[ix]) / sum(qw[ix])
     }
     z0 <- sum(w * num[g]) / sqrt(sum(den[g]))
     want <- (1 + sum(abs(zr - stats::median(zr)) >=
                        abs(z0 - stats::median(zr)))) / 2001
     expect_equal(u$p_random, want, tolerance = 1e-10)
+    ## (c) the non-directional score is the |m|-weighted mean of the squared
+    ## lm() slopes of the unit's probes, read on the same random sets
+    expect_equal(u$q_set, sum(abs(m[rows]) * pr$b[rows]^2) / sum(abs(m[rows])),
+                 tolerance = 1e-8)
+    q0 <- sum(qn[g]) / sum(qw[g])
+    expect_equal(u$p_random_diffuse, (1 + sum(qr >= q0)) / 2001,
+                 tolerance = 1e-10)
+    ## (d) the joint comparison, written out without rank(): for the unit and
+    ## for every random set, how many random sets are at least as extreme on
+    ## each score; the smaller count is the statistic
+    dr <- abs(zr - stats::median(zr))
+    kd <- vapply(dr, function(v) sum(dr >= v), numeric(1))
+    kq <- vapply(qr, function(v) sum(qr >= v), numeric(1))
+    k0 <- min(sum(dr >= abs(z0 - stats::median(zr))) + 1, sum(qr >= q0) + 1)
+    expect_equal(u$p_random_any, (1 + sum(pmin(kd, kq) <= k0)) / 2001,
+                 tolerance = 1e-10)
+    expect_gte(u$p_random_any, min(u$p_random, u$p_random_diffuse))
   }
+})
+
+test_that("a unit associated without a common direction stands out on the non-directional score", {
+  ## the probes of one module move with the outcome, half along and half
+  ## against their direction call, with weights that cancel in the aligned
+  ## score: nothing for a directional comparison to see
+  sim <- .rs_sim(n = 160, per_gene = 2, planted = 0, seed = 11)
+  ref <- alpha_reference()
+  mods <- unique(ref$systems[ref$systems$system_id == 2, c("module", "gene")])
+  mo <- names(sort(table(mods$module), decreasing = TRUE))[1]
+  hit <- which(sim$pairs$target_gene %in% mods$gene[mods$module == mo])
+  ## equal confidence inside the module, so that the two halves cancel
+  sim$pairs$probability_plus1[hit] <-
+    ifelse(sim$pairs$best_direction[hit] > 0, .8, .2)
+  alt <- rep(c(1, -1), length.out = length(hit))
+  ys <- as.numeric(scale(sim$data$y))
+  cols <- sim$pairs$cpg_id[hit]
+  Z <- stats::qlogis(as.matrix(sim$data[, cols])) +
+    outer(ys, 0.8 * sim$pairs$best_direction[hit] * alt)
+  sim$data[, cols] <- stats::plogis(Z)
+  f <- .rs_frame(sim, systems = c(1, 2, 16), B = 99, seed = 5, module = TRUE,
+                 gene = FALSE, probe = FALSE)
+  r <- .rs_report(f)
+  u <- r$results[r$results$level == "module" & r$results$unit == mo, ]
+  expect_identical(nrow(u), 1L)
+  expect_lt(u$p_random_diffuse, .01)
+  expect_lt(u$p_random_any, .01)
+  ## the joint value pays for asking two questions, and no more than that
+  expect_gte(u$p_random_any, u$p_random_diffuse)
+  ## the grade reads the joint comparison
+  nm <- r$results[r$results$level %in% c("system", "module") &
+                    r$results$selected %in% TRUE &
+                    is.finite(r$results$p_random_any), ]
+  expect_gt(nrow(nm), 0)
+  expect_identical(nm$confidence == "high", nm$p_random_any < f$alpha)
+  if (isTRUE(u$selected)) expect_identical(u$confidence, "high")
+  ## the other modules do not stand out on it more often than chance allows
+  rest <- r$results[r$results$level == "module" & r$results$unit != mo &
+                      is.finite(r$results$p_random_diffuse), ]
+  expect_lt(mean(rest$p_random_diffuse < .05), .20)
+  sm <- readLines(r$summary)
+  expect_true(any(grepl("p_random_diffuse", sm)))
+  expect_true(any(grepl("a relative comparison, not a calibrated", sm)))
+  tb <- utils::read.csv(file.path(f$outdir, "tables", "random_sets.csv"))
+  expect_true(all(c("q_set", "p_random_diffuse", "p_random_any") %in%
+                    names(tb)))
 })
 
 test_that("an outcome that moves the whole reference: named, but only the unit that moves more is graded high", {
@@ -244,6 +317,7 @@ test_that("an outcome that moves the whole reference: named, but only the unit t
   ## but not more than random gene sets of the reference
   expect_true(any(rest$selected))
   expect_true(all(rest$p_random > .05))
+  expect_true(all(rest$p_random_any > .05))
   expect_true(all(rest$confidence[rest$selected] == "moderate-to-low"))
   expect_true(all(is.na(rest$confidence[!rest$selected])))
   ## nothing is removed: the naming is the report's own
@@ -266,6 +340,15 @@ test_that("without an effect p_random is spread evenly", {
   expect_lt(mean(p < .05), .12)
   expect_gt(mean(p < .50), .35)
   expect_lt(mean(p < .50), .65)
+  ## and so are the non-directional and the joint comparison: two questions,
+  ## one chance rate
+  for (v in c("p_random_diffuse", "p_random_any")) {
+    p <- rs[[v]][is.finite(rs[[v]])]
+    expect_gt(length(p), 150)
+    expect_lt(mean(p < .05), .12)
+    expect_gt(mean(p < .50), .35)
+    expect_lt(mean(p < .50), .65)
+  }
 })
 
 test_that("the background is the whole reference when `systems =` selects a few", {
