@@ -344,8 +344,13 @@ dmsa_report.dmsa_modmed <- function(frame, outdir = ".", overwrite = FALSE,
                measurement = .mr_meas_df(x), bootstrap = .mr_ci_df(x),
                coverage = x$coverage)
   ## 0.99.32: one table per opened system, every unit of every level
-  if (!is.null(x$levels)) for (s in names(x$levels))
+  if (!is.null(x$levels)) for (s in names(x$levels)) {
     tabs[[paste0("levels_", s)]] <- x$levels[[s]]$table
+    ## the units named in `confirm`: their intervals and their battery
+    cf <- x$levels[[s]]$confirm
+    if (!is.null(cf$intervals)) tabs[[paste0("confirm_", s, "_intervals")]] <- cf$intervals
+    if (!is.null(cf$sensitivities)) tabs[[paste0("confirm_", s, "_battery")]] <- cf$sensitivities
+  }
   dir.create(file.path(outdir, "figures"), recursive = TRUE,
              showWarnings = FALSE)
   figs <- list(
@@ -382,7 +387,10 @@ dmsa_report.dmsa_modmed <- function(frame, outdir = ".", overwrite = FALSE,
       sprintf("- Levels: the %s role was opened into its units (%s). `p_unit` is the unit's own joint-significance p; `p_level` corrects within the level and `p_tree` across all levels.",
               attr(x$levels, "role"), paste(vapply(names(x$levels), function(s) sprintf("%s: %s", s,
                 paste(sprintf("%d %s", x$levels[[s]]$families, names(x$levels[[s]]$families)), collapse = ", ")), character(1)), collapse = "; ")),
-      "- The correction is the permutation maximum of Boca et al. (2014, Bioinformatics 30:214) on the product of the two path correlations. It has no proof of error control; see ?dmsa_modmed."))
+      "- The correction is the permutation maximum of Boca et al. (2014, Bioinformatics 30:214) on the product of the two path correlations. It has no proof of error control; see ?dmsa_modmed.",
+      vapply(names(x$levels), function(s) sprintf("- Levels of %s: %s.", s, x$levels[[s]]$system_measured_from %||% "the system is measured as registered"), character(1)),
+      unlist(lapply(names(x$levels), function(s) { cf <- x$levels[[s]]$confirm
+        if (is.null(cf)) NULL else sprintf("- Confirmed in %s: %s. Intervals and battery rows are for the named units only and are not corrected for the number of units.", s, paste(cf$units, collapse = ", ")) }))))
   .mr_deliver(x, outdir, tabs, figs, head_lines, notes, stub, overwrite)
 }
 

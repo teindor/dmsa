@@ -48,7 +48,8 @@ dmsa_modmed(
   levels = c("system", "module", "gene", "probe"),
   level_role = c("m", "x", "w", "y"),
   units = NULL,
-  level_correction = c("boca", "boca_conservative")
+  level_correction = c("boca", "boca_conservative"),
+  confirm = NULL
 )
 }
 \arguments{
@@ -228,9 +229,13 @@ the unit standing where the system stood and every other role as it is.
 Each unit is measured from its lower level: a gene is a latent measured
 from its direction-signed probes, a module from its gene tones, both by
 the ladder of \code{measurement} (a unit with fewer than three
-indicators is a single indicator at \code{single_rel}); a probe is the
-observed CpG under the measurement rule; the system is measured as
-always. The result is returned in \code{$levels} (one entry per opened
+indicators is a single indicator at \code{single_rel}; a gene with one
+directed probe is such a unit); a probe is the observed CpG under the
+measurement rule. The system keeps its registered measurement: module
+tones built from probes, for the modules with \code{min_module_probes}
+or more. Its indicators are therefore not the module units, and the two
+counts can differ; both are printed and returned
+(\code{system_measured_from}). The result is returned in \code{$levels} (one entry per opened
 system: \code{table} with one row per unit and effect, the family
 sizes, the number of units that could not be fitted). Columns:
 \code{p_unit}, the unit's own joint-significance p; \code{p_level},
@@ -261,6 +266,20 @@ which its authors give as the more conservative alternative when the
 two path statistics do not share a null distribution: per unit the
 larger of the two permuted products. Its p is never below the
 default's.}
+
+\item{confirm}{Optional character vector naming units to confirm (gene
+symbols, module ids or names, probe ids), the step that follows a screen
+of the levels. Each named unit gets, with the unit standing where the
+system stood: a bootstrap interval for every path and index when
+\code{boot > 0} (the system's own procedure: rows resampled, every role
+measured again, \code{boot_rung} as given), and a row in every model of
+the battery when \code{sensitivities} is given (at \code{B_sens}).
+Returned in \code{$levels[[system]]$confirm} (\code{intervals},
+\code{sensitivities}). The intervals and the battery are not corrected
+for the number of units; naming a unit because it passed the screen
+makes its interval optimistic. Named units are kept when \code{units}
+filters the table. Nothing else in the result depends on
+\code{confirm}.}
 }
 \value{
 An object of class \code{dmsa_modmed}: the roles and their

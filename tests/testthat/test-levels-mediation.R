@@ -115,7 +115,15 @@ test_that("levels are added and nothing else in the result moves", {
   expect_true(all(tb$p_tree >= tb$p_level - 1e-12))
   expect_true(all(tb$p_level >= 1 / 100 & tb$p_level <= 1))
   expect_true(all(tb$rung[tb$level == "probe"] == "probe"))
-  expect_true(all(tb$indicators[tb$level == "gene"] >= 2L))
+  ## every gene with a directed probe is a gene unit; one probe = a single indicator at .70
+  mp <- utils::read.csv(system.file("extdata", "coverage_v4_full.csv", package = "dmsa"))
+  mp <- mp[mp$system_id == 2 & is.finite(mp$best_direction) & mp$best_direction != 0 & mp$probe %in% colnames(d$B), ]
+  expect_setequal(tb$unit[tb$level == "gene"], unique(mp$gene))
+  one <- tb[tb$level == "gene" & tb$indicators == 1L, ]
+  expect_gt(nrow(one), 0L)
+  expect_true(all(one$rung == "single" & abs(one$omega - .70) < 1e-12))
+  expect_match(lv$system_measured_from, "registered rule")
+  expect_null(lv$confirm); expect_null(lv$confirm_units)
   ## the conservative rule never gives a smaller p, and moves nothing else
   fc <- suppressWarnings(do.call(dmsa_modmed, c(args, list(level_correction = "boca_conservative"))))
   tc <- fc$levels$hpa$table
@@ -157,4 +165,87 @@ test_that("a planted gene-level mediator is named at the gene level, and moderat
   expect_setequal(unique(tm$effect), c("IE", "IMM"))
   expect_true(all(is.na(tm$a[tm$effect == "IMM"])))
   expect_true(all(tm$p_level[tm$effect == "IMM"] > 0 & tm$p_level[tm$effect == "IMM"] <= 1))
+})
+
+test_that("dmsa_mediate() returns what it returned and adds the levels", {
+  skip_if_not(nzchar(system.file("extdata", "coverage_v4_full.csv", package = "dmsa")))
+  d <- lv_data(n = 160, seed = 11)
+  args <- list(d$dat, methylation = d$B, map = "alpha", x = "oxytocin", m = "hpa", w = "kynurenine", outcome = "EPDS",
+               covariates = "age", chip = "chip", block = "fam", B = 49, seed = 1)
+  expect_identical(eval(formals(dmsa_mediate)$levels), c("system", "module", "gene", "probe"))
+  f0 <- suppressWarnings(do.call(dmsa_mediate, c(args, list(levels = "system"))))
+  set.seed(4); s0 <- .Random.seed
+  f1 <- suppressWarnings(do.call(dmsa_mediate, args))
+  expect_identical(s0, .Random.seed)                           # a seeded call leaves the session stream alone
+  expect_s3_class(f1, "dmsa_mediate")
+  expect_null(f0$levels)
+  keep <- setdiff(names(f1), c("levels", "call"))
+  expect_identical(f1[keep], f0[keep])
+  tb <- f1$levels$hpa$table
+  expect_setequal(unique(tb$level), c("system", "module", "gene", "probe"))
+  expect_setequal(unique(tb$effect), c("IE", "IMM"))
+  ## the system row carries this function's own system estimates
+  sy <- tb[tb$level == "system", ]
+  expect_equal(sy$a[sy$effect == "IE"], f1$paths[["a[oxytocin]"]]$b, tolerance = 1e-12)
+  expect_equal(sy$b[sy$effect == "IE"], f1$paths[["b[hpa]"]]$b, tolerance = 1e-12)
+  expect_equal(sy$estimate[sy$effect == "IMM"], f1$indices[["IMM[oxytocin]"]]$est, tolerance = 1e-12)
+  expect_output(print(f1), "levels of hpa")
+  ## model 8 and plain mediation run through the same door
+  f8 <- suppressWarnings(do.call(dmsa_mediate, c(args, list(model = "8", levels = c("system", "gene")))))
+  expect_setequal(unique(f8$levels$hpa$table$level), c("system", "gene"))
+  fp <- suppressWarnings(dmsa_mediate(d$dat, methylation = d$B, map = "alpha", x = "oxytocin", m = "hpa", outcome = "EPDS", B = 49, seed = 1,
+                                      level_role = "x", levels = c("system", "module")))
+  expect_identical(attr(fp$levels, "role"), "x")
+  expect_identical(names(fp$levels), "oxytocin")
+})
+
+test_that("a named unit is confirmed: intervals and battery, and nothing else moves", {
+  skip_if_not(nzchar(system.file("extdata", "coverage_v4_full.csv", package = "dmsa")))
+  d <- lv_data(n = 160, seed = 11)
+  args <- list(d$dat, methylation = d$B, map = "alpha", x = "support", m = "hpa", y = "EPDS", covariates = "age",
+               chip = "chip", block = "fam", B = 49, seed = 1, boot = 15, sensitivities = c("homoscedastic", "quadratic"), B_sens = 29)
+  f0 <- suppressWarnings(do.call(dmsa_modmed, args))
+  tb <- f0$levels$hpa$table
+  g <- tb$unit[tb$level == "gene" & tb$indicators >= 2L][1]; pr <- tb$unit[tb$level == "probe"][1]
+  set.seed(4); s0 <- .Random.seed
+  f1 <- suppressWarnings(do.call(dmsa_modmed, c(args, list(confirm = c(g, pr)))))
+  expect_identical(s0, .Random.seed)
+  keep <- setdiff(names(f1), c("levels", "call"))
+  expect_identical(f1[keep], f0[keep])                         # the system: paths, bootstrap, battery
+  expect_identical(f1$levels$hpa$table, f0$levels$hpa$table)   # the screen
+  expect_null(f0$levels$hpa$confirm)
+  cf <- f1$levels$hpa$confirm
+  expect_setequal(cf$units, c(g, pr))
+  expect_equal(cf$draws, 15)
+  ci <- cf$intervals
+  expect_setequal(unique(ci$unit), c(g, pr))
+  expect_true(all(c("a[support]", "b[hpa]", "IE") %in% ci$quantity))
+  expect_true(all(ci$lower <= ci$upper))
+  ## the interval is around the unit's own estimate in the screen
+  r <- tb[tb$unit == g & tb$effect == "IE", ]
+  expect_equal(ci$estimate[ci$unit == g & ci$quantity == "IE"], r$estimate, tolerance = 1e-10)
+  expect_equal(ci$estimate[ci$unit == g & ci$quantity == "a[support]"], r$a, tolerance = 1e-10)
+  sn <- cf$sensitivities
+  expect_setequal(unique(sn$model), c("homoscedastic", "quadratic"))
+  expect_setequal(unique(sn$unit), c(g, pr))
+  expect_equal(attr(sn, "B"), 29)
+  expect_true(all(sn$p > 0 & sn$p <= 1))
+  expect_output(print(f1), "confirmed unit")
+  ## a named unit survives the `units` filter; without boot there is no interval
+  f2 <- suppressWarnings(dmsa_modmed(d$dat, methylation = d$B, map = "alpha", x = "support", m = "hpa", y = "EPDS", B = 29, seed = 1,
+                                     units = pr, confirm = g))
+  expect_setequal(f2$levels$hpa$table$unit, c("hpa", g, pr))
+  expect_null(f2$levels$hpa$confirm$intervals); expect_null(f2$levels$hpa$confirm$sensitivities)
+  expect_warning(dmsa_modmed(d$dat, methylation = d$B, map = "alpha", x = "support", m = "hpa", y = "EPDS", B = 19, seed = 1,
+                             levels = c("system", "gene"), confirm = "NOT_A_GENE"), "no fitted unit")
+  ## the report writes the two tables
+  out <- tempfile("lvrep")
+  rp <- suppressWarnings(suppressMessages(dmsa_report(f1, outdir = out)))
+  expect_true(file.exists(file.path(out, "tables", "confirm_hpa_intervals.csv")))
+  expect_true(file.exists(file.path(out, "tables", "confirm_hpa_battery.csv")))
+  ## dmsa_mediate() passes confirm on (intervals with boot > 0)
+  fm <- suppressWarnings(dmsa_mediate(d$dat, methylation = d$B, map = "alpha", x = "oxytocin", m = "hpa", outcome = "EPDS", B = 29, seed = 1,
+                                      boot = 10, confirm = g, levels = c("system", "gene")))
+  expect_identical(fm$levels$hpa$confirm$units, g)
+  expect_identical(nrow(fm$levels$hpa$confirm$intervals) > 0L, TRUE)
 })

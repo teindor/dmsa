@@ -288,9 +288,13 @@
 #'   Each unit is measured from its lower level: a gene is a latent measured
 #'   from its direction-signed probes, a module from its gene tones, both by
 #'   the ladder of \code{measurement} (a unit with fewer than three
-#'   indicators is a single indicator at \code{single_rel}); a probe is the
-#'   observed CpG under the measurement rule; the system is measured as
-#'   always. The result is returned in \code{$levels} (one entry per opened
+#'   indicators is a single indicator at \code{single_rel}; a gene with one
+#'   directed probe is such a unit); a probe is the observed CpG under the
+#'   measurement rule. The system keeps its registered measurement: module
+#'   tones built from probes, for the modules with \code{min_module_probes}
+#'   or more. Its indicators are therefore not the module units, and the two
+#'   counts can differ; both are printed and returned
+#'   (\code{system_measured_from}). The result is returned in \code{$levels} (one entry per opened
 #'   system: \code{table} with one row per unit and effect, the family
 #'   sizes, the number of units that could not be fitted). Columns:
 #'   \code{p_unit}, the unit's own joint-significance p; \code{p_level},
@@ -318,6 +322,19 @@
 #'   two path statistics do not share a null distribution: per unit the
 #'   larger of the two permuted products. Its p is never below the
 #'   default's.
+#' @param confirm Optional character vector naming units to confirm (gene
+#'   symbols, module ids or names, probe ids), the step that follows a screen
+#'   of the levels. Each named unit gets, with the unit standing where the
+#'   system stood: a bootstrap interval for every path and index when
+#'   \code{boot > 0} (the system's own procedure: rows resampled, every role
+#'   measured again, \code{boot_rung} as given), and a row in every model of
+#'   the battery when \code{sensitivities} is given (at \code{B_sens}).
+#'   Returned in \code{$levels[[system]]$confirm} (\code{intervals},
+#'   \code{sensitivities}). The intervals and the battery are not corrected
+#'   for the number of units; naming a unit because it passed the screen
+#'   makes its interval optimistic. Named units are kept when \code{units}
+#'   filters the table. Nothing else in the result depends on
+#'   \code{confirm}.
 #' @references Boca SM, Sinha R, Cross AJ, Moore SC, Sampson JN (2014).
 #'   Testing multiple biological mediators simultaneously.
 #'   \emph{Bioinformatics} 30, 214-220. \doi{10.1093/bioinformatics/btt633}
@@ -371,7 +388,7 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
                         pivot = c("hc", "homoscedastic"), strata = NULL,
                         theta_mm = c("auto", "none"), sensitivities = NULL, B_sens = 1999L,
                         levels = c("system", "module", "gene", "probe"), level_role = c("m", "x", "w", "y"),
-                        units = NULL, level_correction = c("boca", "boca_conservative")) {
+                        units = NULL, level_correction = c("boca", "boca_conservative"), confirm = NULL) {
   measurement <- match.arg(measurement); perm_blocks <- match.arg(perm_blocks); pivot <- match.arg(pivot)
   levels <- match.arg(levels, c("system", "module", "gene", "probe"), several.ok = TRUE); level_role <- match.arg(level_role)
   level_correction <- match.arg(level_correction)
@@ -479,8 +496,12 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
   sens <- NULL
   if (length(sensitivities)) {
     sensitivities <- match.arg(sensitivities, c("homoscedastic", "unrestricted", "composite_rel", "quadratic", "global_mean_off"), several.ok = TRUE)
-    base <- .args; base$boot <- 0L; base$B <- B_sens; base$levels <- "system"
-    rows <- list()
+    base <- .args; base$boot <- 0L; base$B <- B_sens; base$levels <- "system"; base$confirm <- NULL
+    ## units named in `confirm` go through the same battery: each re-run
+    ## keeps the levels for those units alone (they run last inside the
+    ## re-run, so the system rows of the battery are what they always were)
+    if (length(confirm) && length(setdiff(levels, "system"))) { base$levels <- levels; base$units <- confirm }
+    rows <- list(); urows <- list()
     for (sv in sensitivities) {
       a <- base
       if (sv == "homoscedastic") a$pivot <- "homoscedastic"
@@ -493,9 +514,12 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
       if (is.null(f)) { rows[[sv]] <- data.frame(model = sv, term = NA_character_, estimate = NA_real_, p = NA_real_, stringsAsFactors = FALSE); next }
       rows[[sv]] <- rbind(data.frame(model = sv, term = names(f$paths), estimate = vapply(f$paths, function(p) p$b, numeric(1)), p = vapply(f$paths, function(p) p$p, numeric(1)), stringsAsFactors = FALSE),
                           data.frame(model = sv, term = names(f$indices), estimate = vapply(f$indices, function(i) i$est, numeric(1)), p = vapply(f$indices, function(i) i$p_js, numeric(1)), stringsAsFactors = FALSE))
+      for (s in names(f$levels)) { tb <- f$levels[[s]]$table; tb <- tb[tb$level != "system", , drop = FALSE]
+        if (nrow(tb)) urows[[paste(sv, s)]] <- data.frame(model = sv, system = s, tb[, c("level", "unit", "name", "rung", "effect", "a", "p_a", "b", "p_b", "estimate")], p = tb$p_unit, stringsAsFactors = FALSE) }
     }
     sens <- do.call(rbind, rows); rownames(sens) <- NULL; attr(sens, "B") <- B_sens
-  }
+    sens_units <- if (length(urows)) { z <- do.call(rbind, urows); rownames(z) <- NULL; z } else NULL
+  } else sens_units <- NULL
 
   ## -- the levels below the system (0.99.32) --------------------------------
   ## Runs LAST, after the bootstrap and the battery, so that every number
@@ -509,11 +533,58 @@ dmsa_modmed <- function(data, methylation = NULL, map = "auto",
               conditional_at, alpha_ssc, pivot, thm, levels, measurement,
               if (spec[[s]]$role == "composite") crel[[s]] else single_rel,
               composite = spec[[s]]$role == "composite", units = units,
-              rule = if (level_correction == "boca") "weaker" else "both"),
+              rule = if (level_correction == "boca") "weaker" else "both", confirm = confirm),
       error = function(e) { warning("levels of '", s, "' not computed: ", conditionMessage(e), call. = FALSE); NULL }))
     lv <- lv[!vapply(lv, is.null, logical(1))]
     if (!length(lv)) lv <- NULL else attr(lv, "role") <- level_role
   }
+
+  ## -- confirmation of the units named in `confirm` -------------------------
+  ## The unit stands where its system stood. Its bootstrap interval is the
+  ## system's own procedure (rows resampled, every role measured again, the
+  ## unit by .lv_remeasure(), no permutation), drawn AFTER everything above;
+  ## its battery rows were collected with the system's battery.
+  if (!is.null(lv) && length(confirm)) {
+    lost <- setdiff(confirm, unlist(lapply(lv, function(z) z$confirm_found)))
+    if (length(lost)) warning("confirm: no fitted unit of the opened system(s) is named ", paste(lost, collapse = ", "),
+                              " (gene symbols, module ids or names, probe ids; the level must be among `levels`)", call. = FALSE)
+  }
+  if (!is.null(lv) && length(confirm)) for (s in names(lv)) {
+    cu <- lv[[s]]$confirm_units; lv[[s]]$confirm_units <- NULL
+    if (!length(cu)) next
+    cf <- list(units = vapply(cu, function(u) u$unit, character(1)), intervals = NULL, draws = 0L,
+               sensitivities = if (is.null(sens_units)) NULL else sens_units[sens_units$system == s, setdiff(names(sens_units), "system"), drop = FALSE])
+    if (!is.null(cf$sensitivities)) { rownames(cf$sensitivities) <- NULL; attr(cf$sensitivities, "B") <- B_sens }
+    if (boot > 0L) {
+      s_rel <- if (spec[[s]]$role == "composite") crel[[s]] else single_rel; s_comp <- spec[[s]]$role == "composite"
+      cf$intervals <- do.call(rbind, lapply(cu, function(u) {
+        mu <- meas; mu[[s]] <- u$meas
+        ob <- est_of(.mm_core_v(mu, x, m, w, y, w_on, direct_moderation, quadratic, covM, covn, 0L, NULL, "within", conditional_at, alpha_ssc))
+        BU <- matrix(NA_real_, boot, length(ob), dimnames = list(NULL, names(ob)))
+        for (bb in seq_len(boot)) {
+          ix <- if (is.null(brows)) sample.int(n, n, replace = TRUE) else
+            unlist(brows[sample.int(length(brows), length(brows), replace = TRUE)], use.names = FALSE)
+          cc <- tryCatch({
+            tb <- lapply(tones, function(TT) { mw <- attr(TT, "mod_w"); T2 <- TT[ix, , drop = FALSE]; attr(T2, "mod_w") <- mw; T2 })
+            mb <- lapply(vals, function(v) .mm_measure_role(v, spec[[v]], tb, dat2[ix, , drop = FALSE], measurement, single_rel, crel, length(ix), rung = rungs[[v]]))
+            names(mb) <- vals
+            mb[[s]] <- .lv_remeasure(u, ix, measurement, s_rel, composite = s_comp, rung = if (boot_rung == "fixed") u$meas$model else NULL)
+            .mm_core_v(mb, x, m, w, y, w_on, direct_moderation, quadratic, if (is.null(covM)) NULL else covM[ix, , drop = FALSE], covn,
+                       0L, NULL, "within", conditional_at, alpha_ssc)
+          }, error = function(e) NULL)
+          if (!is.null(cc)) { eb <- est_of(cc); BU[bb, names(eb)] <- eb }
+        }
+        okb <- stats::complete.cases(BU)
+        lo <- apply(BU[okb, , drop = FALSE], 2, stats::quantile, 0.025); hi <- apply(BU[okb, , drop = FALSE], 2, stats::quantile, 0.975)
+        data.frame(level = u$level, unit = u$unit, name = u$name, rung = u$meas$model, quantity = names(ob), estimate = unname(ob),
+                   lower = unname(lo), upper = unname(hi), basic_lower = unname(2 * ob - hi), basic_upper = unname(2 * ob - lo),
+                   n_ok = sum(okb), stringsAsFactors = FALSE)
+      }))
+      rownames(cf$intervals) <- NULL; cf$draws <- boot
+    }
+    lv[[s]]$confirm <- cf
+  }
+  if (!is.null(lv)) for (s in names(lv)) { lv[[s]]$confirm_units <- NULL; lv[[s]]$confirm_found <- NULL }
 
   structure(list(
     call = cl, n = n, B = B, x = x, m = m, w = w, y = y, w_on = w_on,
@@ -570,14 +641,7 @@ print.dmsa_modmed <- function(x, ...) {
   if (!is.null(x$sensitivities)) { cat(sprintf("  sensitivities (B = %d):\n", attr(x$sensitivities, "B"))); sn <- x$sensitivities
     for (md in unique(sn$model)) { k <- sn$model == md & !is.na(sn$term) & grepl("^(IE|IMM)", sn$term)
       cat(sprintf("    %-16s %s\n", md, if (any(k)) paste(sprintf("%s %+.3f (p %.3f)", sn$term[k], sn$estimate[k], sn$p[k]), collapse = "; ") else "failed")) } }
-  if (!is.null(x$levels)) for (s in names(x$levels)) { lv <- x$levels[[s]]; tb <- lv$table
-    cat(sprintf("  levels of %s (role %s; %s; B = %d):\n", s, attr(x$levels, "role"),
-                paste(sprintf("%d %s%s", lv$families, names(lv$families), ifelse(lv$families == 1L, "", "s")), collapse = ", "), lv$B))
-    for (ef in unique(tb$effect)) for (lvl in names(lv$families)) { r <- tb[tb$effect == ef & tb$level == lvl, , drop = FALSE]; r <- r[order(r$p_level, r$p_unit), , drop = FALSE]
-      if (!nrow(r) || lvl == "system") next
-      cat(sprintf("    %-4s %-6s named at .05 within the level: %d of %d; best %s (est %+.4f, p %.4f, level p %.4f, tree p %.4f)\n", ef, lvl,
-                  sum(r$p_level <= .05, na.rm = TRUE), nrow(r), r$name[1], r$estimate[1], r$p_unit[1], r$p_level[1], r$p_tree[1])) }
-    cat("    correction: permutation maximum of Boca et al. (2014); the full table is in $levels\n") }
+  .lv_print(x)
   if (!is.null(x$ci))
     cat(sprintf("  bootstrap: %d/%d full-pipeline resamples usable, rung %s%s (percentile and basic CIs stored)\n",
                 x$ci$n_ok, x$ci$draws, x$ci$rung, if (x$ci$stepped) sprintf(", %d draws stepped down a rung", x$ci$stepped) else ""))

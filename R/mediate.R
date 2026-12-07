@@ -643,11 +643,17 @@
 #'   block must lie inside one stratum); without \code{block}, residuals
 #'   permute within stratum. The registered use is the after-wave of the
 #'   before/after builds.
-#' @param levels,level_role,units,level_correction The levels below the system, as in
-#'   \code{\link{dmsa_modmed}}. The default \code{"system"} leaves this
-#'   function exactly as it was. Asking for \code{"module"}, \code{"gene"}
-#'   or \code{"probe"} hands the whole call to \code{dmsa_modmed()} (said
-#'   on the console), whose module tones are the majority builder's.
+#' @param levels,level_role,units,level_correction,confirm The levels at
+#'   which the opened role is tested, as in \code{\link{dmsa_modmed}}:
+#'   system, every module, every gene and every probe (default: all four).
+#'   Everything this function returned before is returned unchanged; the
+#'   levels are added as \code{$levels}. They are computed by the level
+#'   functions of \code{dmsa_modmed()} under this function's own module
+#'   tones, so the system row of the table carries this function's system
+#'   estimates (its p there is on the permutation streams the units share).
+#'   \code{levels = "system"} skips them. \code{confirm} names units that
+#'   get a bootstrap interval when \code{boot > 0}; the sensitivity battery
+#'   for a unit is an argument of \code{dmsa_modmed()}.
 #' @return An object of class \code{dmsa_mediate}: per-system measurement
 #'   tables, path coefficient tables with permutation p per path, indices
 #'   of moderated mediation with joint-significance + Holm p, conditional
@@ -689,8 +695,8 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
                          conditional_at = c(-1, 0, 1),
                          beta_input = TRUE, seed = NULL,
                          pivot = c("hc", "homoscedastic"), strata = NULL,
-                         levels = "system", level_role = c("m", "x", "w", "y"), units = NULL,
-                         level_correction = c("boca", "boca_conservative")) {
+                         levels = c("system", "module", "gene", "probe"), level_role = c("m", "x", "w", "y"),
+                         units = NULL, level_correction = c("boca", "boca_conservative"), confirm = NULL) {
   measurement <- match.arg(measurement)
   perm_blocks <- match.arg(perm_blocks)
   levels <- match.arg(levels, c("system", "module", "gene", "probe"), several.ok = TRUE)
@@ -703,23 +709,23 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
   ## 0.99.14: several PARALLEL mediators live in the general core;
   ## dmsa_mediate() hands them over with its own model coding (several X
   ## were always native here)
-  ## 0.99.32: the levels below the system live in the general core too. Asked
-  ## for, the call is handed over whole, so the system row and the units come
-  ## from ONE tone builder (dmsa_modmed's) - said once on the console.
-  .lv_handoff <- length(setdiff(levels, "system")) > 0L
-  if (.lv_handoff && length(m) == 1L)
-    message("dmsa_mediate(): levels below the system are computed by dmsa_modmed(); the call is handed over ",
-            "(its module tones are the majority builder's, so the system result can differ from dmsa_mediate(levels = \"system\")).")
-  if (length(m) > 1L || .lv_handoff)
-    return(dmsa_modmed(data, methylation = methylation, map = map, x = x, m = m, w = w, y = outcome,
-                       w_on = "a", direct_moderation = identical(model, "8"), covariates = covariates,
-                       measurement = measurement, min_module_probes = min_module_probes, single_rel = single_rel,
-                       module_weights = module_weights, measure_covariates = measure_covariates, sex = sex,
-                       global_mean = global_mean, chip = chip, block = block, perm_blocks = perm_blocks,
-                       map_level = map_level, tissue = tissue, pairs = pairs, B = B, boot = boot, alpha_ssc = alpha_ssc,
-                       conditional_at = conditional_at, beta_input = beta_input, seed = seed, pivot = pivot, strata = strata,
-                       levels = levels, level_role = level_role, units = units,
-                       level_correction = match.arg(level_correction)))
+  ## The levels below the system (0.99.32; default all four since 0.99.35)
+  ## are computed by the level functions of dmsa_modmed() and ADDED to this
+  ## function's own result as $levels. The call is repeated there under this
+  ## function's tone rule (module_score = "aligned"), which reproduces its
+  ## system model exactly (test-modmed.R), so the system row of the table is
+  ## this system result. Arguments are kept as the caller gave them.
+  level_correction <- match.arg(level_correction)
+  .lv_args <- list(data = data, methylation = methylation, map = map, x = x, m = m, w = w, y = outcome,
+                   w_on = "a", direct_moderation = identical(model, "8"), covariates = covariates,
+                   measurement = measurement, min_module_probes = min_module_probes, single_rel = single_rel,
+                   module_weights = module_weights, measure_covariates = measure_covariates, sex = sex,
+                   global_mean = global_mean, chip = chip, block = block, perm_blocks = perm_blocks,
+                   map_level = map_level, tissue = tissue, pairs = pairs, B = B, boot = boot, alpha_ssc = alpha_ssc,
+                   conditional_at = conditional_at, beta_input = beta_input, seed = seed, pivot = pivot, strata = strata,
+                   levels = levels, level_role = level_role, units = units,
+                   level_correction = level_correction, confirm = confirm)
+  if (length(m) > 1L) return(do.call(dmsa_modmed, .lv_args))
   if (!is.null(seed)) {
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
@@ -983,6 +989,15 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
       n_ok = sum(ok), draws = boot)
   }
 
+  ## -- the levels below the system: LAST, after every number above ---------
+  lv <- NULL
+  if (length(setdiff(levels, "system"))) {
+    .lv_args$module_score <- "aligned"
+    if (!length(confirm)) .lv_args$boot <- 0L             # the bootstrap there is for named units only
+    lv <- tryCatch(do.call(dmsa_modmed, .lv_args)$levels,
+                   error = function(e) { warning("levels not computed: ", conditionMessage(e), call. = FALSE); NULL })
+  }
+
   structure(list(
     call = match.call(), n = n, B = B, systems = systems,
     x = x, m = m, w = w, outcome = outcome, model = model,
@@ -998,7 +1013,8 @@ dmsa_mediate <- function(data, methylation = NULL, map = "auto",
     perm_blocks = if (!is.null(blockv)) "family-exchange" else perm_blocks,
     pivot = pivot, strata = strata,
     moments = list(shrink = core$moments$shrink,
-                   lambda_triggered = core$moments$lambda_triggered)),
+                   lambda_triggered = core$moments$lambda_triggered),
+    levels = lv),
     class = "dmsa_mediate")
 }
 
@@ -1044,6 +1060,7 @@ print.dmsa_mediate <- function(x, ...) {
     cat(sprintf("    %-16s est = %+.4f  p_js = %.4f  p_holm = %.4f\n",
                 nm, i$est, i$p_js, i$p_holm))
   }
+  .lv_print(x)
   if (!is.null(x$ci))
     cat(sprintf("  bootstrap: %d/%d full-pipeline resamples usable (percentile CIs stored)\n",
                 x$ci$n_ok, x$ci$draws))

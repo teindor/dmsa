@@ -35,10 +35,11 @@ dmsa_mediate(
   seed = NULL,
   pivot = c("hc", "homoscedastic"),
   strata = NULL,
-  levels = "system",
+  levels = c("system", "module", "gene", "probe"),
   level_role = c("m", "x", "w", "y"),
   units = NULL,
-  level_correction = c("boca", "boca_conservative")
+  level_correction = c("boca", "boca_conservative"),
+  confirm = NULL
 )
 }
 \arguments{
@@ -174,11 +175,17 @@ block must lie inside one stratum); without \code{block}, residuals
 permute within stratum. The registered use is the after-wave of the
 before/after builds.}
 
-\item{levels, level_role, units, level_correction}{The levels below the system, as in
-\code{\link{dmsa_modmed}}. The default \code{"system"} leaves this
-function exactly as it was. Asking for \code{"module"}, \code{"gene"}
-or \code{"probe"} hands the whole call to \code{dmsa_modmed()} (said
-on the console), whose module tones are the majority builder's.}
+\item{levels, level_role, units, level_correction, confirm}{The levels at
+which the opened role is tested, as in \code{\link{dmsa_modmed}}:
+system, every module, every gene and every probe (default: all four).
+Everything this function returned before is returned unchanged; the
+levels are added as \code{$levels}. They are computed by the level
+functions of \code{dmsa_modmed()} under this function's own module
+tones, so the system row of the table carries this function's system
+estimates (its p there is on the permutation streams the units share).
+\code{levels = "system"} skips them. \code{confirm} names units that
+get a bootstrap interval when \code{boot > 0}; the sensitivity battery
+for a unit is an argument of \code{dmsa_modmed()}.}
 }
 \value{
 An object of class \code{dmsa_mediate}: per-system measurement

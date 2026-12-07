@@ -12,7 +12,11 @@
 ##   module = a latent measured from its gene tones by the same ladder;
 ##   system = exactly as before (its module tones), untouched.
 ## A unit with fewer than three indicators is a single indicator at
-## `single_rel`, as .med_measure() already rules.
+## `single_rel`, as .med_measure() already rules - a gene with ONE directed
+## probe included: it is a gene unit at `single_rel` (ruling of 6 Dec 2026).
+## The system keeps its registered measurement: module tones built from
+## probes (modules with min_module_probes or more), so its indicators are
+## not the module units, which are measured from gene tones.
 ##
 ## Tests. Every unit goes through .mm_core_v(), so the corrected moments and
 ## the errors-in-variables Freedman-Lane statistic are the engine's. The
@@ -176,23 +180,25 @@
     ms$role <- if (composite) sprintf("O(rel %.2f)", ms$omega) else sprintf("L(%s, omega %.2f)", ms$model, ms$omega)
     ms }
   out <- list()
-  add <- function(level, unit, name, module, n_ind, ms) {
+  ## `ind`: the unit's indicators, kept so that a named unit can be measured
+  ## again inside a bootstrap resample (.lv_remeasure)
+  add <- function(level, unit, name, module, n_ind, ms, ind) {
     ms$kind <- level
-    out[[length(out) + 1L]] <<- list(level = level, unit = unit, name = name, module = module, n_ind = n_ind, meas = ms)
+    out[[length(out) + 1L]] <<- list(level = level, unit = unit, name = name, module = module, n_ind = n_ind, meas = ms, ind = ind)
   }
   ## gene tones: a gene's probes that carry a direction, each signed by it
   dd <- suppressWarnings(as.numeric(sm$best_direction))
   smd <- sm[is.finite(dd) & dd != 0, , drop = FALSE]; smd$d <- sign(dd[is.finite(dd) & dd != 0])
   smd <- smd[!duplicated(paste(smd$col, smd$gene)), , drop = FALSE]
-  genes <- unique(smd$gene); gtone <- list(); gmeas <- list()
+  genes <- unique(smd$gene); gtone <- list(); gmeas <- list(); gind <- list()
   for (g in genes) {
     k <- smd$gene == g
     Z <- sweep(P[, smd$col[k], drop = FALSE], 2, smd$d[k], `*`)
-    if (ncol(Z) >= 2L) {
-      ms <- tryCatch(ladder(Z, g), error = function(e) NULL)
-      if (is.null(ms)) next
-      gmeas[[g]] <- ms; gtone[[g]] <- as.numeric(ms$f)
-    } else gtone[[g]] <- as.numeric(Z[, 1L])
+    ms <- tryCatch(ladder(Z, g), error = function(e) NULL)
+    if (is.null(ms)) next
+    ## the tone a one-probe gene hands to its module stays the signed probe
+    ## itself, as in 0.99.32, so that the module rows do not move by rounding
+    gmeas[[g]] <- ms; gtone[[g]] <- if (ncol(Z) >= 2L) as.numeric(ms$f) else as.numeric(Z[, 1L]); gind[[g]] <- Z
   }
   gmod <- stats::setNames(gm$module_id[match(names(gtone), gm$gene)], names(gtone))
   mname <- function(md) { v <- gm$module[match(md, gm$module_id)]; if (is.na(v)) as.character(md) else as.character(v) }
@@ -200,10 +206,10 @@
     gs <- names(gmod)[!is.na(gmod) & gmod == md]
     G <- do.call(cbind, lapply(gtone[gs], function(v) v / stats::sd(v))); colnames(G) <- gs
     ms <- tryCatch(ladder(G, as.character(md)), error = function(e) NULL)
-    if (!is.null(ms)) add("module", as.character(md), mname(md), as.character(md), ncol(G), ms)
+    if (!is.null(ms)) add("module", as.character(md), mname(md), as.character(md), ncol(G), ms, G)
   }
   if ("gene" %in% levels) for (g in names(gmeas))
-    add("gene", g, g, as.character(gmod[[g]]), gmeas[[g]]$p, gmeas[[g]])
+    add("gene", g, g, as.character(gmod[[g]]), gmeas[[g]]$p, gmeas[[g]], gind[[g]])
   if ("probe" %in% levels) {
     pid <- sm$probe[match(colnames(P), sm$col)]
     pg <- tapply(sm$gene, sm$col, function(z) paste(unique(z), collapse = "/"))
@@ -211,10 +217,27 @@
     for (jj in seq_len(ncol(P))) {
       f <- P[, jj] - mean(P[, jj])
       add("probe", pid[jj], sprintf("%s (%s)", pid[jj], pg[[colnames(P)[jj]]]), as.character(pm[jj]), 1L,
-          list(f = f, V = 0, role = "O", model = "probe", omega = NA_real_, p = 1L, determinacy = NA_real_, notes = character()))
+          list(f = f, V = 0, role = "O", model = "probe", omega = NA_real_, p = 1L, determinacy = NA_real_, notes = character()),
+          P[, jj, drop = FALSE])
     }
   }
   out
+}
+
+## a unit measured again on the rows `ix` (a bootstrap resample), as it was
+## measured on the full sample: the probe observed, a gene or module by its
+## rung (`rung` fixed) or by the whole ladder (`rung = NULL`)
+.lv_remeasure <- function(u, ix, measurement, single_rel, composite = FALSE, rung = NULL) {
+  Z <- u$ind[ix, , drop = FALSE]
+  if (u$level == "probe") {
+    f <- as.numeric(Z)
+    return(list(f = f - mean(f), V = 0, role = "O", model = "probe", omega = NA_real_, p = 1L,
+                determinacy = NA_real_, notes = character(), kind = "probe"))
+  }
+  ms <- .med_measure(Z, if (composite) "single" else if (is.null(rung)) measurement else rung,
+                     label = u$unit, single_rel = single_rel)
+  ms$kind <- u$level
+  ms
 }
 
 ## Boca et al. (2014) Algorithm 4 for one product of two paths.
@@ -259,13 +282,15 @@
 ## the hierarchy of one system standing in one role
 .lv_run <- function(st, s, meas, x, m, w, y, w_on, direct_moderation, quadratic, covM, covn, B, blocks, bmode,
                     stratav, conditional_at, alpha_ssc, pivot, thm, levels, measurement, single_rel,
-                    composite = FALSE, units = NULL, rule = "weaker") {
+                    composite = FALSE, units = NULL, rule = "weaker", confirm = NULL) {
   ord <- c("system", "module", "gene", "probe")
   U <- .lv_units(st, s, setdiff(levels, "system"), measurement, single_rel, composite = composite)
   if ("system" %in% levels)
     U <- c(list(list(level = "system", unit = s, name = s, module = NA_character_, n_ind = meas[[s]]$p, meas = meas[[s]])), U)
-  if (!is.null(units)) U <- U[vapply(U, function(u) u$level == "system" || u$unit %in% units || u$name %in% units, logical(1))]
+  named <- function(u, nm) u$level != "system" && (u$unit %in% nm || u$name %in% nm)
+  if (!is.null(units)) U <- U[vapply(U, function(u) u$level == "system" || named(u, c(units, confirm)), logical(1))]
   if (!length(U)) return(NULL)
+  n_sys_ind <- meas[[s]]$p
   n <- st$n
   as_mat <- function(p) matrix(unlist(p, use.names = FALSE), nrow = n)
   perms_a <- as_mat(.lv_perms(n, B, blocks, bmode, stratav))   # the mediator equations
@@ -322,9 +347,39 @@
   }
   tab <- do.call(rbind, rows); rownames(tab) <- NULL
   tab <- tab[order(match(tab$effect, names(prods)), match(tab$level, ord), tab$p_unit), , drop = FALSE]; rownames(tab) <- NULL
+  fams <- vapply(fam, length, integer(1))
   list(table = tab, system = s, B = B,
-       families = vapply(fam, length, integer(1)), units_failed = sum(!ok),
+       families = fams, units_failed = sum(!ok),
+       ## the units named for confirmation, with their indicators (dmsa_modmed() uses and then drops them)
+       confirm_units = if (length(confirm)) U[ok & vapply(U, named, logical(1), nm = confirm)] else NULL,
+       confirm_found = if (length(confirm)) confirm[vapply(confirm, function(nm) any(ok & vapply(U, named, logical(1), nm = nm)), logical(1))] else NULL,
+       system_measured_from = sprintf("the system is measured from %d module tone(s) built from probes (the registered rule)%s",
+                                      n_sys_ind, if ("module" %in% names(fams)) sprintf("; the module level tests %d module(s), each measured from its gene tones", fams[["module"]]) else ""),
        correction = sprintf("Boca et al. (2014) permutation maximum on the product of the two path correlations (%s); family = the units of the system at one level; p_tree = all units of all levels",
                             if (rule == "both") "Algorithm S2 of the supplement: the larger of the two permuted products" else "Algorithm 4: the weaker path permuted"),
        notes = unique(unlist(lapply(U[lev %in% c("module", "gene")], function(u) u$meas$notes))))
+}
+
+## the console lines of the levels, shared by print.dmsa_modmed() and print.dmsa_mediate()
+.lv_print <- function(x) {
+  if (is.null(x$levels)) return(invisible(NULL))
+  for (s in names(x$levels)) { lv <- x$levels[[s]]; tb <- lv$table
+    cat(sprintf("  levels of %s (role %s; %s; B = %d):\n", s, attr(x$levels, "role"),
+                paste(sprintf("%d %s%s", lv$families, names(lv$families), ifelse(lv$families == 1L, "", "s")), collapse = ", "), lv$B))
+    for (ef in unique(tb$effect)) for (lvl in names(lv$families)) { r <- tb[tb$effect == ef & tb$level == lvl, , drop = FALSE]; r <- r[order(r$p_level, r$p_unit), , drop = FALSE]
+      if (!nrow(r) || lvl == "system") next
+      cat(sprintf("    %-4s %-6s named at .05 within the level: %d of %d; best %s (est %+.4f, p %.4f, level p %.4f, tree p %.4f)\n", ef, lvl,
+                  sum(r$p_level <= .05, na.rm = TRUE), nrow(r), r$name[1], r$estimate[1], r$p_unit[1], r$p_level[1], r$p_tree[1])) }
+    cat("    correction: permutation maximum of Boca et al. (2014); the full table is in $levels\n")
+    if (!is.null(lv$system_measured_from)) cat("    ", lv$system_measured_from, "\n", sep = "")
+    cf <- lv$confirm
+    if (!is.null(cf)) {
+      cat(sprintf("    confirmed unit(s): %s%s%s\n", paste(cf$units, collapse = ", "),
+                  if (!is.null(cf$intervals)) sprintf("; bootstrap intervals from %d resamples", cf$draws) else "; no bootstrap (boot = 0)",
+                  if (!is.null(cf$sensitivities)) sprintf("; battery: %s", paste(unique(cf$sensitivities$model), collapse = ", ")) else "; no battery (sensitivities not asked)"))
+      if (!is.null(cf$intervals)) { ci <- cf$intervals[grepl(if (is.null(x$w)) "^IE" else "^(IE|dtheta)", cf$intervals$quantity), , drop = FALSE]
+        for (i in seq_len(nrow(ci))) cat(sprintf("      %-6s %-14s %-10s %+.4f  95%% interval [%+.4f, %+.4f]\n", ci$level[i], ci$unit[i], ci$quantity[i], ci$estimate[i], ci$lower[i], ci$upper[i])) }
+    }
+  }
+  invisible(NULL)
 }

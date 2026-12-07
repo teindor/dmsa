@@ -1,3 +1,34 @@
+# dmsa 0.99.35
+
+The four levels in mediation and moderated mediation, completed (rulings of 6
+December 2026). The system results of `dmsa_mediate()` and `dmsa_modmed()` are
+unchanged.
+
+* **`dmsa_mediate()` tests all four levels by default.** It returns exactly
+  what it returned and adds `$levels`: the system, every module, every gene
+  and every probe of the opened role. The levels are computed by the level
+  functions of `dmsa_modmed()` under `dmsa_mediate()`'s own module tones, so
+  the system row carries its system estimates. `levels = "system"` skips
+  them. Asking for levels no longer hands the call over.
+* **A gene with one directed probe is a gene unit**, a single indicator at
+  `single_rel` (.70), as a unit with too few indicators was ruled to be. The
+  gene level now holds every gene with a directed probe; before, such a gene
+  was tested as a probe only. Module and probe rows are unchanged.
+* **`confirm =` names units to confirm** (`dmsa_modmed()`,
+  `dmsa_mediate()`): the step after a screen of the levels. With the unit
+  standing where the system stood, each named unit gets a bootstrap interval
+  for every path and index when `boot > 0`, and a row in every model of the
+  battery when `sensitivities` is given. Returned in
+  `$levels[[system]]$confirm`, printed, and written by `dmsa_report()` as
+  `tables/confirm_<system>_intervals` and `confirm_<system>_battery`. They
+  are not corrected for the number of units, and a unit named because it
+  passed the screen has an optimistic interval; the help says so.
+* **The system keeps its registered measurement**, module tones built from
+  probes, while module units are measured from gene tones. The two counts
+  can differ; both are now printed, returned (`system_measured_from`) and
+  written in the report notes.
+* Tests: `test-levels-mediation.R` (166 expectations).
+
 # dmsa 0.99.34
 
 The comparison against random gene sets now asks both questions the report
