@@ -65,12 +65,29 @@
   list(b = b, se = se)
 }
 
+## the same per-column fits when each column has its own nuisance regressor
+## (a change frame's first-time value, 0.99.36): Frisch-Waugh pieces, OLS.
+## `N` has the rows and columns of `Y`.
+.rs_ols_nuis <- function(X, fi, Y, N) {
+  Xo <- X[, -fi, drop = FALSE]
+  rz <- if (ncol(Xo)) { q <- qr(Xo); function(A) qr.resid(q, A) } else
+    function(A) A
+  xr <- as.numeric(rz(X[, fi, drop = FALSE]))
+  Nt <- rz(as.matrix(N)); nn <- colSums(Nt^2)
+  z0 <- !is.finite(nn) | nn <= 1e-12; Nt[, z0] <- 0; nn[z0] <- 1
+  XR <- xr - sweep(Nt, 2, colSums(Nt * xr) / nn, "*"); xs <- colSums(XR^2)
+  Yt <- rz(Y); sx <- colSums(XR * Yt); sn <- colSums(Nt * Yt)
+  b <- sx / xs
+  rss <- colSums(Yt^2) - sn^2 / nn - sx^2 / xs
+  list(b = b, se = sqrt(pmax(rss, 0) / (nrow(X) - ncol(X) - 1L) / xs))
+}
+
 ## per-probe fits of the whole reference, one list entry per outcome.
 ## `Mbg`: samples x measurement columns (M-values, unique column names).
 ## An outcome whose term is not one numeric column of the design (a factor
 ## with several levels) gets no entry; the reason is in attr(, "why").
 .rs_background_fits <- function(base, Mbg, outcome, covariates, chip,
-                                chip_random) {
+                                chip_random, nuisance = NULL, flip = NULL) {
   out <- list(); why <- character(0)
   for (oc in outcome) {
     rhs <- Filter(nzchar, c(oc, setdiff(outcome, oc), covariates, chip))
@@ -82,6 +99,14 @@
     X <- tryCatch(stats::model.matrix(
       stats::as.formula(paste("~", paste(rhs, collapse = "+"))), dat),
       error = function(e) NULL)
+    ## a change frame's mean (a constant term) stands in for the intercept;
+    ## the covariates entered as a change (or a partner difference) are left
+    ## uncentred and the others centred, so it is the change at no change in
+    ## the first and at the means of the second, as in the test (Decision 61)
+    if (!is.null(X) && oc %in% colnames(X) && stats::sd(X[, oc]) == 0) {
+      X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
+      for (j in setdiff(colnames(X), c(oc, flip))) X[, j] <- X[, j] - mean(X[, j])
+    }
     fi <- if (is.null(X)) integer(0) else which(colnames(X) == oc)
     if (length(fi) != 1L) {
       why[oc] <- "the outcome is not a single numeric term of the model"
@@ -103,7 +128,8 @@
     if (nrow(X) - ncol(X) < 5L) {
       why[oc] <- "too few residual degrees of freedom"; next
     }
-    f <- .rs_ols(X, fi, Mbg)
+    f <- if (is.null(nuisance)) .rs_ols(X, fi, Mbg) else
+      .rs_ols_nuis(X, fi, Mbg, nuisance)
     out[[oc]] <- data.frame(column = colnames(Mbg), b = f$b, se = f$se,
                             stringsAsFactors = FALSE)
   }
@@ -120,7 +146,7 @@
 ## and it must never decide which samples the frame analyses.
 .rs_build_background <- function(mp_all, M, rows, data, methylation, pair_rt,
                                  converted, base, outcome, covariates, chip,
-                                 chip_random) {
+                                 chip_random, nuisance = NULL, flip = NULL) {
   need <- c("probe", "column", "gene", "system_id", "system",
             "best_direction", "p_plus")
   if (is.null(mp_all) || !all(need %in% names(mp_all))) return(NULL)
@@ -178,7 +204,18 @@
   Mbg <- Mbg[, intersect(cols_all, colnames(Mbg)), drop = FALSE]
   Mbg <- Mbg[, colSums(!is.finite(Mbg)) == 0, drop = FALSE]
   if (!ncol(Mbg)) return(NULL)
-  fits <- .rs_background_fits(base, Mbg, outcome, covariates, chip, chip_random)
+  ## a change frame that adjusts each CpG for its own first-time value does
+  ## the same in the background (0.99.36); rows matched by the frame's unit
+  Nbg <- NULL
+  if (!is.null(nuisance)) {
+    r <- match(as.character(base$.unit), rownames(nuisance))
+    if (anyNA(r) || !all(colnames(Mbg) %in% colnames(nuisance)))
+      stop("the background has columns or rows without a first-time value",
+           call. = FALSE)
+    Nbg <- nuisance[r, colnames(Mbg), drop = FALSE]
+  }
+  fits <- .rs_background_fits(base, Mbg, outcome, covariates, chip, chip_random,
+                              nuisance = Nbg, flip = flip)
   map <- mp_all[mp_all$column %in% colnames(Mbg), need, drop = FALSE]
   rownames(map) <- NULL
   list(map = map, fits = fits, why = attr(fits, "why"),

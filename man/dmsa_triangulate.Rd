@@ -20,7 +20,12 @@ dmsa_triangulate(
   weighting = c("combined", "reliability", "flat"),
   w_floor = 1.5,
   seed = NULL,
-  ri_group = NULL
+  ri_group = NULL,
+  null = c("exchange", "signflip"),
+  rel_data = NULL,
+  nuisance = NULL,
+  ri_incidence = NULL,
+  flip = NULL
 )
 }
 \arguments{
@@ -74,6 +79,43 @@ permutation - the GLS solution for \code{(1 | group)}, at a fraction of
 the cost of a mixed fit per probe. \code{NULL} (default) leaves the
 design untouched. The transform is applied identically under permutation,
 so it moves power, not type-I error.}
+
+\item{null}{\code{"exchange"} (default) exchanges whole blocks of equal
+size under the reduced model (Freedman-Lane). \code{"signflip"} tests a
+mean: \code{term} is \code{"(Intercept)"} or a constant design column
+standing for it, and the responses are left uncentred. Each draw gives
+each block one random sign and flips, with it, the block's responses,
+the design columns named in \code{flip} and the \code{nuisance} values,
+then refits the whole model; standard errors are HC3. This is the
+randomization a swap of each block's two times performs, so the null is
+exact under it (Decision 61). Used by the two-time change frame.}
+
+\item{rel_data}{Optional matrix with the columns of \code{M} on other rows
+(the change frame passes the two times stacked); the reliability weights
+are then measured on it and frozen across draws.}
+
+\item{nuisance}{Optional matrix with the rows and columns of \code{M}: a
+nuisance regressor of each column's own (the change frame passes each
+CpG's first-time value). Each column's model is then the shared design
+plus its own nuisance column; the composite lens adds the unit's aligned
+score of the nuisance; the null keeps each column's own reduced model and
+moves the residuals by one shared rearrangement (Freedman-Lane with
+test-specific regressors, Winkler et al. 2014). Not with \code{ri_group}.}
+
+\item{ri_incidence}{Optional row-by-group incidence matrix (entries such as
++1 and -1) for random intercepts that enter a row through several groups:
+\eqn{V = I + \gamma AA'}. The change frame passes each person's chips
+(+1 second time, -1 first time). \eqn{\gamma} by REML pooled over the
+family's directed columns, then the GLS transform before any draw. Not with
+\code{ri_group}.}
+
+\item{flip}{Optional names of \code{rhs} variables that change sign with
+the tested mean when a block's two times are swapped (the change frame
+passes the covariates entered as their change, and a role frame every
+covariate, since each is a partner difference). Only with
+\code{null = "signflip"}. They are scaled but not centred, so the tested
+mean is the change at no change in them; the other covariates are
+centred and stay fixed under the draws.}
 }
 \value{
 data.frame, one row per unit: the raw and family-adjusted p under

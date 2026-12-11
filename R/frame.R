@@ -735,6 +735,57 @@
 #'   a calibrated significance test, and not adjusted for the number of
 #'   units. A reference with fewer than 50 genes has no usable background,
 #'   and the values are then \code{NA}.
+#' @param id,time Two-time change (0.99.36). With long data, one row per
+#'   person and time, \code{id} names the person column and \code{time} the
+#'   column holding the two times (the earlier value is the first time).
+#'   Giving them declares a change frame, which then needs \code{change} and
+#'   \code{exposure_timing}.
+#' @param change The question a change frame answers; there is no default.
+#'   \code{"change"}: did methylation change, and, with \code{predictors},
+#'   does the change depend on an exposure (the per-CpG model is
+#'   after minus before on the exposure and the covariates). Both times are
+#'   put on one stacked scale per CpG first, so a shift common to everyone
+#'   stays a shift; a covariate that differs between the two times enters as
+#'   its change. With no exposure the null flips the sign of each person's
+#'   change (a whole couple's when \code{blocks} names couples); with a
+#'   between-person exposure it exchanges whole couples; with a two-level
+#'   exposure that every couple of two holds one of each (a fixed role, such
+#'   as mother and father) the test is the mean of each couple's
+#'   focal-minus-reference change, and couples with one partner are left out
+#'   of it and counted. \code{"change_given_baseline"}: among people with
+#'   the same first-time methylation, does the second time differ by the
+#'   exposure? Each CpG is adjusted for its own first-time value (ANCOVA per
+#'   CpG); the null keeps each CpG's own reduced model under one shared
+#'   rearrangement. With a fixed role it compares partners who started at the
+#'   same value. With \code{exposure_timing = "randomized"} this equals
+#'   constrained longitudinal analysis (cLDA) on the complete pairs; the frame
+#'   counts people with only the second time, whom cLDA would add. With
+#'   \code{"before_first_time"} a warning says that adjusting for a baseline
+#'   the exposure may already have shaped asks about a direct-like part.
+#'   \code{"change_predicts"}: does the change predict a later outcome
+#'   (\code{outcomes}, read from the second time's row)? Whole couples are
+#'   exchanged.
+#' @param exposure_timing When the exposure was in place, relative to the
+#'   first time: \code{"before_first_time"}, \code{"after_first_time"} or
+#'   \code{"randomized"}. Required in a change frame.
+#' @param batch The chip column of a change frame, one chip per array.
+#'   Each chip, a nominal category, gets its own random shift; a person's
+#'   change carries the shift of the second-time chip minus that of the
+#'   first-time chip, and a couple's difference the focal partner's minus the
+#'   reference partner's. Fitted as generalized least squares with
+#'   \eqn{V = I + \gamma AA'} (A the row-by-chip incidence), which is the
+#'   stacked model with the person fixed and the chip random; \eqn{\gamma}
+#'   by REML once per tested family, pooled over its CpGs (each with its own
+#'   residual variance). Arrays on chips that hold both times
+#'   feed a run-effect check, reported for every named unit (a flag, not a
+#'   correction), and a two-level exposure or role gets a chip-balance
+#'   table.
+#' @param baseline_adjust For \code{change = "change_predicts"} only:
+#'   \code{TRUE} adjusts each CpG's change for its own first-time value, which
+#'   asks whether the change predicts the outcome among people who started at
+#'   the same value. Default \code{FALSE}: with measurement error, the
+#'   adjusted version can show an association when only the first-time level
+#'   predicts the outcome (Cain et al. 1992; Sorjonen et al. 2019).
 #' @return object of class \code{dmsa_frame}.
 #' @examples
 #' set.seed(42)
@@ -789,7 +840,44 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                        plot_type = c("png", "pdf"),
                        table_type = c("html", "docx", "rtf"),
                        outdir = "dmsa_output", autofix = TRUE,
-                       random_sets = 2000) {
+                       random_sets = 2000, id = NULL, time = NULL,
+                       change = NULL, exposure_timing = NULL, batch = NULL,
+                       baseline_adjust = FALSE) {
+  ## ---- two-time change (0.99.36): long data in, one row per person (or
+  ## couple) out, then the ordinary frame on that table (R/change_frame.R)
+  if (!is.null(change) || !is.null(id) || !is.null(time) ||
+      !is.null(exposure_timing) || !is.null(batch)) {
+    .cp <- .chg_prepare(data = data, methylation = methylation,
+                        sample_id = sample_id, id = id, time = time,
+                        change = change, exposure_timing = exposure_timing,
+                        batch = batch, predictors = predictors,
+                        predictor_labels = predictor_labels,
+                        predictor_levels = predictor_levels,
+                        covariates = covariates,
+                        covariate_labels = covariate_labels, blocks = blocks,
+                        methylation_scale = match.arg(methylation_scale),
+                        outcomes = outcomes, moderation = moderation,
+                        type = match.arg(type),
+                        baseline_adjust = baseline_adjust)
+    .cl <- match.call()
+    .cl <- .cl[!names(.cl) %in% c("id", "time", "change", "exposure_timing",
+                                  "batch", "predictor_levels",
+                                  "random_effects", "baseline_adjust")]
+    .args <- lapply(as.list(.cl)[-1L], eval, envir = parent.frame())
+    .args$data <- .cp$data; .args$methylation <- .cp$methylation
+    .args$sample_id <- ".unit"; .args$sample_align <- "id"
+    .args$methylation_scale <- "M"
+    .args$predictors <- .cp$predictors
+    .args$outcomes <- .cp$outcomes
+    .args$predictor_labels <- .cp$predictor_labels
+    .args$covariates <- if (length(.cp$covariates)) .cp$covariates else
+      character(0)
+    .args$covariate_labels <- .cp$covariate_labels
+    .args$blocks <- .cp$blocks
+    .args$chip <- FALSE; .args$chip_effect <- "none"
+    .args$.change_spec <- .cp$spec
+    return(do.call(dmsa_frame, .args))
+  }
   .fr_explicit <- !missing(frame_role)
   random_sets <- .rs_arg(random_sets)
   if (!is.numeric(fdr) || length(fdr) != 1L || !is.finite(fdr) ||
@@ -810,6 +898,11 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   .dots <- list(...)
   .legacy <- if ("outcome" %in% names(.dots)) .dots[["outcome"]] else NULL
   .dots[["outcome"]] <- NULL
+  ## the change frame's own declaration (set only by the wrapper above)
+  .chg_spec <- .dots[[".change_spec"]]; .dots[[".change_spec"]] <- NULL
+  .flip_term <- if (!is.null(.chg_spec) && identical(.chg_spec$null,
+                                                     "signflip"))
+    ".change" else character(0)
   if (length(.dots))
     stop("unknown argument(s) to dmsa_frame(): ",
          paste(names(.dots), collapse = ", "),
@@ -1001,7 +1094,9 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   ## plain language.
   .lab_pairs <- function(cols, labs, what) {
     if (is.null(labs) || !length(labs)) return(character(0))
-    labs <- as.character(labs)
+    ## keep the names: as.character() alone drops them, which sent a named
+    ## vector down the positional branch (0.99.36)
+    labs <- stats::setNames(as.character(labs), names(labs))
     if (!is.null(names(labs)) && all(nzchar(names(labs)))) {
       unknown <- setdiff(names(labs), cols)
       if (length(unknown))
@@ -1819,7 +1914,9 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   ## autofix, which is allowed to repair nuisances, never the null.
   blockv <- intersect(random_effects, names(data))
   if (!length(random_effects)) {
-    ## say it, live, and ask whether it is intended
+    ## say it, live, and ask whether it is intended; not for a role change
+    ## frame, whose rows are couples by construction (each its own unit)
+    if (!identical(.chg_spec$design, "role"))
     message("dmsa_frame(): no exchangeability blocks declared (blocks = NULL) - ",
             "the permutation null treats every row as independent. Make sure ",
             "this is intended: if any participant contributes more than one ",
@@ -2070,7 +2167,10 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     background <- tryCatch(
       .rs_build_background(mp_all, M, .rs_rows, data, methylation, pair_rt,
                            isTRUE(mv$converted), base, outcome, covariates,
-                           chip, chip_random),
+                           chip, chip_random,
+                           nuisance = if (isTRUE(.chg_spec$nuisance))
+                             .chg_spec[["baseline_values", exact = TRUE]],
+                           flip = .chg_spec$flip_covariates),
       error = function(e) structure(list(), why = conditionMessage(e)))
     if (!length(background)) {
       cor <- .frame_note(cor, "random sets", "background not built",
@@ -2087,9 +2187,11 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   }
 
   ## ---- TEST DRIVE 2: design rank audit ------------------------------------
-  ff <- stats::as.formula(paste("~", paste(
-    c(outcome, covariates, if (.nz(chip)) chip,
-      c(mod, mod2)[nzchar(c(mod, mod2))]), collapse = " + ")))
+  ## a change frame's mean with no covariates leaves no term: "~ 1"
+  .ff_terms <- c(setdiff(outcome, .flip_term), covariates, if (.nz(chip)) chip,
+                 c(mod, mod2)[nzchar(c(mod, mod2))])
+  ff <- stats::as.formula(paste("~", if (length(.ff_terms))
+    paste(.ff_terms, collapse = " + ") else "1"))
   X <- stats::model.matrix(ff, base)
   nearconst <- colnames(X)[-1][apply(X[, -1, drop = FALSE], 2,
                                      function(z) stats::sd(z) < 1e-10)]
@@ -2172,7 +2274,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
   }
 
   ## ---- TEST DRIVE 4: outcome audit ----------------------------------------
-  for (oc in outcome) {
+  for (oc in setdiff(outcome, .flip_term)) {
     u <- unique(base[[oc]][is.finite(base[[oc]])])
     if (length(u) <= 1) stop("outcome '", oc, "' is constant", call. = FALSE)
     if (length(u) == 2 && outcome_type[[oc]] == "gaussian") {
@@ -2231,9 +2333,7 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
                     "dropped for missing values - this system's probes may ",
                     "be among them.") else "",
            call. = FALSE)
-    al <- dmsa_align(data.frame(cpg = s$probe, d = s$best_direction,
-                                p_plus = s$p_plus),
-                     genes = s$gene, level = "gene")
+    al <- dmsa_align(.align_input(s), genes = s$gene, level = "gene")
     sets[[as.character(sid)]] <-
       list(system_id = sid, system = s$system[1], map = s, alignment = al,
            columns = s$column, genes = unique(s$gene))
@@ -2366,7 +2466,8 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     plots = plots, tables = tables, summary = summary,
     plot_type = plot_type, table_type = table_type, outdir = outdir,
     gene_models = gene_models, progress = progress, beep = beep,
-    corrections = cor, map_conflicts = conflicts, untestable = untestable,
+    corrections = if (is.null(.chg_spec)) cor else .chg_corrections(cor, .chg_spec),
+    map_conflicts = conflicts, untestable = untestable,
     ## how direction was resolved, and - on the pair path - the
     ## full CpG x gene pair ledger (every pair, used or not, with its reason)
     direction_source = .src, tissue = if (!is.null(pair_rt)) tissue else NULL,
@@ -2379,7 +2480,11 @@ dmsa_frame <- function(data, methylation = NULL, map = "alpha",
     block_sizes = bt, pilot = NULL,
     ## the comparison against random gene sets (R/random_sets.R): how many
     ## sets, and the per-probe fits of the whole reference
-    random_sets = random_sets, background = background),
+    random_sets = random_sets, background = background,
+    ## two-time change (0.99.36): the declaration, the question and the null.
+    ## NULL / "exchange" for every frame built without `change =`.
+    change = .chg_spec,
+    null = if (is.null(.chg_spec)) "exchange" else .chg_spec$null),
     class = "dmsa_frame")
 
   ## ---- TEST DRIVE 5: B = 49 pilot on the smallest system ------------------

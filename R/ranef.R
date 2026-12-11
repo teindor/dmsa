@@ -66,3 +66,56 @@
     tryCatch(.ri_reml(y, X, grp), error = function(e) 0)
   }, numeric(1))
 }
+
+## REML for gamma when each row's random intercepts enter through an incidence
+## (V = I + gamma * A A'; 0.99.36). `Q`, `lam`: the eigen decomposition of
+## A A'. Rotating by Q makes V diagonal, so the profile is one dimension, as
+## in .ri_reml(). Returns 0 when the variance is nil.
+.ri_reml_inc <- function(y, X, Q, lam) {
+  yq <- as.numeric(crossprod(Q, y)); Xq <- crossprod(Q, X)
+  n <- length(y); p <- ncol(X)
+  if (n <= p + 1L) return(0)
+  nll <- function(lg) {
+    w <- 1 / (1 + exp(lg) * lam)
+    Xt <- Xq * sqrt(w); yt <- yq * sqrt(w)
+    ch <- tryCatch(chol(crossprod(Xt)), error = function(e) NULL)
+    if (is.null(ch)) return(1e10)
+    bh <- backsolve(ch, backsolve(ch, crossprod(Xt, yt), transpose = TRUE))
+    rss <- sum((yt - Xt %*% bh)^2)
+    if (!is.finite(rss) || rss <= 0) return(1e10)
+    (n - p) * log(rss / (n - p)) - sum(log(w)) + 2 * sum(log(diag(ch)))
+  }
+  o <- tryCatch(stats::optimize(nll, c(log(1e-8), log(1e4))),
+                error = function(e) NULL)
+  if (is.null(o)) return(0)
+  if (nll(log(1e-8)) <= o$objective + 1e-8) return(0)
+  exp(o$minimum)
+}
+
+## Pooled REML for a common gamma across the columns of a family (each column
+## its own residual variance): the sum of the columns' profiled REML criteria.
+## At most `max_cols` columns, taken evenly, so the cost stays bounded.
+.ri_reml_inc_pool <- function(Y, X, Q, lam, max_cols = 2000L) {
+  Y <- as.matrix(Y)
+  if (ncol(Y) > max_cols)
+    Y <- Y[, unique(round(seq(1, ncol(Y), length.out = max_cols))), drop = FALSE]
+  Yq <- crossprod(Q, Y); Xq <- crossprod(Q, X)
+  n <- nrow(Y); p <- ncol(X); m <- ncol(Y)
+  if (n <= p + 1L) return(0)
+  nll <- function(lg) {
+    w <- 1 / (1 + exp(lg) * lam); sw <- sqrt(w)
+    Xt <- Xq * sw; Yt <- Yq * sw
+    ch <- tryCatch(chol(crossprod(Xt)), error = function(e) NULL)
+    if (is.null(ch)) return(1e10)
+    Bh <- backsolve(ch, backsolve(ch, crossprod(Xt, Yt), transpose = TRUE))
+    rss <- colSums((Yt - Xt %*% Bh)^2)
+    if (any(!is.finite(rss) | rss <= 0)) return(1e10)
+    (n - p) * sum(log(rss / (n - p))) +
+      m * (-sum(log(w)) + 2 * sum(log(diag(ch))))
+  }
+  o <- tryCatch(stats::optimize(nll, c(log(1e-8), log(1e4))),
+                error = function(e) NULL)
+  if (is.null(o)) return(0)
+  if (nll(log(1e-8)) <= o$objective + 1e-8) return(0)
+  exp(o$minimum)
+}

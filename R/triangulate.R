@@ -82,6 +82,38 @@
 #'   the cost of a mixed fit per probe. \code{NULL} (default) leaves the
 #'   design untouched. The transform is applied identically under permutation,
 #'   so it moves power, not type-I error.
+#' @param null \code{"exchange"} (default) exchanges whole blocks of equal
+#'   size under the reduced model (Freedman-Lane). \code{"signflip"} tests a
+#'   mean: \code{term} is \code{"(Intercept)"} or a constant design column
+#'   standing for it, and the responses are left uncentred. Each draw gives
+#'   each block one random sign and flips, with it, the block's responses,
+#'   the design columns named in \code{flip} and the \code{nuisance} values,
+#'   then refits the whole model; standard errors are HC3. This is the
+#'   randomization a swap of each block's two times performs, so the null is
+#'   exact under it (Decision 61). Used by the two-time change frame.
+#' @param rel_data Optional matrix with the columns of \code{M} on other rows
+#'   (the change frame passes the two times stacked); the reliability weights
+#'   are then measured on it and frozen across draws.
+#' @param nuisance Optional matrix with the rows and columns of \code{M}: a
+#'   nuisance regressor of each column's own (the change frame passes each
+#'   CpG's first-time value). Each column's model is then the shared design
+#'   plus its own nuisance column; the composite lens adds the unit's aligned
+#'   score of the nuisance; the null keeps each column's own reduced model and
+#'   moves the residuals by one shared rearrangement (Freedman-Lane with
+#'   test-specific regressors, Winkler et al. 2014). Not with \code{ri_group}.
+#' @param ri_incidence Optional row-by-group incidence matrix (entries such as
+#'   +1 and -1) for random intercepts that enter a row through several groups:
+#'   \eqn{V = I + \gamma AA'}. The change frame passes each person's chips
+#'   (+1 second time, -1 first time). \eqn{\gamma} by REML pooled over the
+#'   family's directed columns, then the GLS transform before any draw. Not with
+#'   \code{ri_group}.
+#' @param flip Optional names of \code{rhs} variables that change sign with
+#'   the tested mean when a block's two times are swapped (the change frame
+#'   passes the covariates entered as their change, and a role frame every
+#'   covariate, since each is a partner difference). Only with
+#'   \code{null = "signflip"}. They are scaled but not centred, so the tested
+#'   mean is the change at no change in them; the other covariates are
+#'   centred and stay fixed under the draws.
 #' @return data.frame, one row per unit: the raw and family-adjusted p under
 #'   each lens, the ACAT omnibus, the direction, and how many probes agreed.
 #'   \code{p_union_exact} is the second-level Westfall-Young minP calibration
@@ -137,9 +169,12 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
                              method = c("expected", "fixed"),
                              correction = c("maxT", "minP"),
                              weighting = c("combined", "reliability", "flat"),
-                             w_floor = 1.5, seed = NULL, ri_group = NULL) {
+                             w_floor = 1.5, seed = NULL, ri_group = NULL,
+                             null = c("exchange", "signflip"),
+                             rel_data = NULL, nuisance = NULL,
+                             ri_incidence = NULL, flip = NULL) {
   method <- match.arg(method); correction <- match.arg(correction)
-  weighting <- match.arg(weighting)
+  weighting <- match.arg(weighting); null <- match.arg(null)
   if (!is.null(seed)) {
     ## restore the caller's RNG state on exit: a permutation seed is for
     ## reproducing THIS result, not for silently reseeding the user's session.
@@ -183,23 +218,87 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
     .ord <- .dmsa_align_order(colnames(M), al$probe)
     if (is.numeric(.ord)) al <- al[.ord, , drop = FALSE]
   }
+  if (null == "exchange") {
   if (!is.null(winsor)) M <- apply(M, 2, function(y) {
     md <- stats::median(y, na.rm = TRUE); s <- stats::mad(y, na.rm = TRUE)
     if (!is.finite(s) || s <= 0) return(y)
     pmin(pmax(y, md - winsor * s), md + winsor * s) })
   Y <- scale(M); ok <- apply(Y, 2, function(z) all(is.finite(z)))
+  } else {
+    ## SIGN-FLIP NULL (dmsa 0.99.36, two-time change). The responses are
+    ## changes on the stacked two-time scale the frame built, and the tested
+    ## term is their mean: centring a column would delete exactly what is
+    ## tested, and rescaling it would undo the stacked scale. Winsorisation is
+    ## symmetric about zero, so the null's symmetry survives it.
+    if (!is.null(winsor)) M <- apply(M, 2, function(y) {
+      s <- stats::mad(y, center = 0, na.rm = TRUE)
+      if (!is.finite(s) || s <= 0) return(y)
+      pmin(pmax(y, -winsor * s), winsor * s) })
+    Y <- M
+    ok <- apply(Y, 2, function(z) all(is.finite(z)) && stats::sd(z) > 0)
+  }
   Y <- Y[, ok, drop = FALSE]; units <- units[ok]; al <- al[ok, , drop = FALSE]
+  if (!is.null(nuisance)) {
+    ## each column's OWN nuisance regressor (0.99.36: a CpG's first-time value
+    ## in "change given baseline"); same rows and columns as `M`
+    nuisance <- as.matrix(nuisance)
+    if (nrow(nuisance) != nrow(M) || is.null(colnames(nuisance)) ||
+        !all(colnames(Y) %in% colnames(nuisance)))
+      stop("`nuisance` must have the rows of `M` and a column for each of ",
+           "its columns", call. = FALSE)
+    Nm <- nuisance[, colnames(Y), drop = FALSE]
+    if (anyNA(Nm)) stop("`nuisance` has missing values", call. = FALSE)
+    if (!is.null(ri_group))
+      stop("a random intercept is not available with `nuisance`",
+           call. = FALSE)
+    ## centred under exchange (the slope's value does not depend on it); left
+    ## as is under a sign flip, where the tested mean is the contrast at a
+    ## nuisance value of zero (partners who started at the same value)
+    if (null == "exchange") Nm <- sweep(Nm, 2, colMeans(Nm), "-")
+  }
   mlt <- 2 * as.numeric(al$p_s_plus) - 1
   mlt[!is.finite(mlt) | !al$usable] <- 0
   ## reliability (centrality) weights - outcome-free, so the permutation null is
   ## exact and weighting changes power only. Needed by the "reliability" and
   ## "combined" engines; the flat engine uses all-ones.
-  relw <- dmsa_relweights(Y, units, mlt, w_floor = w_floor,
+  ## `rel_data` (0.99.36): the weights may be measured on other rows of the
+  ## same probes - for change, the two times stacked - and are then frozen
+  ## across draws exactly as before
+  relw <- dmsa_relweights(if (is.null(rel_data)) Y else
+                            as.matrix(rel_data)[, colnames(Y), drop = FALSE],
+    units, mlt, w_floor = w_floor,
     weighting = if (weighting == "flat") "flat" else "reliability")
   X <- stats::model.matrix(stats::reformulate(rhs), data)
+  flip <- unique(as.character(flip))
+  if (length(flip)) {
+    if (null != "signflip")
+      stop("`flip` belongs to null = \"signflip\"", call. = FALSE)
+    if (!all(flip %in% rhs) || !all(flip %in% colnames(X)))
+      stop("`flip` must name numeric `rhs` variables", call. = FALSE)
+  }
+  ## under the sign flip, a column that flips with the mean is scaled but not
+  ## centred: centring it would let the reduced model absorb the blocks' sign
+  ## pattern (Decision 61); the other columns are centred, so the mean is the
+  ## change at their means
   for (j in setdiff(colnames(X), "(Intercept)")) {
     s <- stats::sd(X[, j]); if (is.finite(s) && s > 0)
-      X[, j] <- (X[, j] - mean(X[, j])) / s }
+      X[, j] <- if (j %in% flip) X[, j] / s else (X[, j] - mean(X[, j])) / s }
+  if (null == "signflip") {
+    ## the tested term is a mean: either "(Intercept)" itself or a constant
+    ## column standing for it (the change frame's `.change`), which then
+    ## replaces the intercept. Every other column is centred above, so the
+    ## mean is the change at the covariates' means.
+    if (!identical(term, "(Intercept)")) {
+      if (!term %in% colnames(X) || stats::sd(X[, term]) > 0)
+        stop("null = \"signflip\" tests a mean: `term` must be ",
+             "\"(Intercept)\" or a constant design column", call. = FALSE)
+      X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
+    }
+    if (!is.null(ri_group))
+      stop("a random intercept is not available with null = \"signflip\" ",
+           "(a change has a chip at each time); see dmsa_frame(batch = )",
+           call. = FALSE)
+  }
 
   ## CHIP AS A RANDOM INTERCEPT (Alpha contract: `(1 | chip_T1)`).
   ## The GLS solution for a one-way random intercept is OLS on quasi-demeaned
@@ -224,14 +323,55 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
       }
     }
   }
+  X_pre <- X; Wh_used <- NULL
+  ## ---- RANDOM INTERCEPTS THROUGH AN INCIDENCE (0.99.36; Decision 58) -----
+  ## A change frame's row carries the shift of its second-time chip minus
+  ## that of its first-time chip: V = I + gamma * A A', with A the row-by-chip
+  ## incidence (+1 / -1; a couple's difference carries the focal partner's
+  ## incidence minus the reference partner's). This is exactly the stacked
+  ## model with the person fixed and the chip random. gamma by REML, once per
+  ## tested family, pooled over its CpGs (Decision 59); the GLS transform
+  ## V^(-1/2) is applied to the response, the design and the nuisance before
+  ## any draw.
+  if (!is.null(ri_incidence)) {
+    if (!is.null(ri_group))
+      stop("give `ri_group` or `ri_incidence`, not both", call. = FALSE)
+    Ainc <- as.matrix(ri_incidence)
+    if (nrow(Ainc) != nrow(X))
+      stop("`ri_incidence` must have one row per row of `data`",
+           call. = FALSE)
+    Ainc <- Ainc[, colSums(abs(Ainc)) > 0, drop = FALSE]
+    if (ncol(Ainc)) {
+      ek <- eigen(tcrossprod(Ainc), symmetric = TRUE)
+      Qk <- ek$vectors; lamk <- pmax(ek$values, 0)
+      s0 <- as.numeric(scale(rowMeans(sweep(Y, 2, mlt, "*"))))
+      if (all(is.finite(s0))) {
+        ## pooled over the family's directed CpGs (Decision 59): one gamma,
+        ## each CpG its own residual variance. On the aligned score alone the
+        ## estimate was too noisy for the diffuse lens (null rejection .08 to
+        ## .18 under strong chip effects; pooled .025)
+        Yg <- Y[, mlt != 0, drop = FALSE]
+        ri_gamma <- if (ncol(Yg)) .ri_reml_inc_pool(Yg, X, Qk, lamk) else
+          .ri_reml_inc(s0, X, Qk, lamk)
+        if (is.finite(ri_gamma) && ri_gamma > 0) {
+          Wh <- Qk %*% (t(Qk) / sqrt(1 + ri_gamma * lamk))
+          X_pre <- X; Wh_used <- Wh
+          X <- Wh %*% X; Y <- Wh %*% Y
+          if (!is.null(nuisance)) Nm <- Wh %*% Nm
+        }
+      }
+    }
+  }
   fi <- which(colnames(X) == term)
   if (!length(fi)) stop("term '", term, "' is not a design column", call. = FALSE)
   n <- nrow(X); XtXi <- solve(crossprod(X)); H <- XtXi %*% t(X)
   dfr <- n - ncol(X); vff <- XtXi[fi, fi]
-  Zo <- X[, -fi, drop = FALSE]; PZ <- Zo %*% solve(crossprod(Zo), t(Zo))
+  Zo <- X[, -fi, drop = FALSE]
+  PZ <- if (ncol(Zo)) Zo %*% solve(crossprod(Zo), t(Zo)) else matrix(0, n, n)
   Fit <- PZ %*% Y; Res <- Y - PZ %*% Y
   xr <- as.numeric(X[, fi] - PZ %*% X[, fi]); xrss <- sum(xr^2)
   blk <- if (is.null(block)) seq_len(n) else block
+  if (null == "exchange") {
   rws <- split(seq_len(n), blk); strata <- split(seq_along(rws), lengths(rws))
   PM <- matrix(0L, B, n)
   for (b in seq_len(B)) { ix <- integer(n)
@@ -240,6 +380,20 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
     PM[b, ] <- ix }
   bse <- function(Ym) { bh <- H %*% Ym; r <- Ym - X %*% bh
     list(b = bh[fi, ], se = sqrt(colSums(r^2) / dfr * vff)) }
+  } else {
+    ## one Rademacher sign per block (a person, or a whole couple when the
+    ## block names couples), shared by every row of the block; the reduced
+    ## model's residuals are flipped (Freedman-Lane with sign flips; Winkler
+    ## et al. 2014). Standard errors are HC3, so the flip is studentized
+    ## against unequal variances between blocks.
+    bf <- as.integer(factor(blk))
+    SG <- matrix(0, B, n)
+    for (b in seq_len(B)) SG[b, ] <- (2 * stats::rbinom(max(bf), 1L, .5) - 1)[bf]
+    hdiag <- rowSums((X %*% XtXi) * X)
+    a3 <- H[fi, ]^2 / pmax(1 - hdiag, 1e-8)^2
+    bse <- function(Ym) { bh <- H %*% Ym; r <- Ym - X %*% bh
+      list(b = bh[fi, ], se = sqrt(colSums(a3 * r^2))) }
+  }
 
   ug <- unique(units); gi <- split(seq_along(units), units)[ug]
   ## Two engines share ONE permutation stream. The per-probe regression
@@ -274,6 +428,171 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
     abs(bh[1] / sqrt(sum(r^2) / (n - ncol(Xs)) * A[1, 1])) }, numeric(1))
   yv <- as.numeric(X[, fi]); yfit <- PZ %*% yv; yres <- yv - yfit
   Sc_lists <- lapply(engines, function(re) Sc_of(mlt * re))
+  if (null == "signflip") {
+    ## ---- JOINT SIGN FLIP (0.99.36; Decision 61) ---------------------------
+    ## Each draw gives each block one sign and flips, with it, the block's
+    ## responses, the design columns in `flip` and the nuisance values, then
+    ## refits the whole model; the observed statistics are the same
+    ## computation with every sign +1. A swap of a block's two times does
+    ## exactly this to the data, so under that swap the null is exact. Under
+    ## the chip GLS the transform of a flipped row is the flipped transform
+    ## (V = I + gamma A A' and the incidence flips with the row); a column
+    ## that does not flip (the mean, a covariate fixed over time) is
+    ## re-transformed in each draw as sg * Wh (sg * x).
+    flip_j <- which(colnames(X) %in% flip)
+    fix_j <- setdiff(seq_len(ncol(X)), flip_j)
+    Xd_of <- function(sg) {
+      Xd <- X
+      if (length(flip_j)) Xd[, flip_j] <- X[, flip_j] * sg
+      if (length(fix_j) && !is.null(Wh_used))
+        Xd[, fix_j] <- sg * (Wh_used %*% (sg * X_pre[, fix_j, drop = FALSE]))
+      Xd }
+    WM <- lapply(engines, function(re) {
+      mw <- mlt * re
+      matrix(vapply(gi, function(j) {
+        w <- rep(0, ncol(Y)); s <- sum(abs(mw[j]))
+        if (s > 0) w[j] <- mw[j] / s
+        w }, numeric(ncol(Y))), ncol = length(gi)) })
+    HAS <- lapply(WM, function(W) colSums(abs(W)) > 0)
+    lensC_x <- function(Sc, mltw_e, xrss_) vapply(gi, function(j) {
+      w <- abs(mltw_e[j]); if (!sum(w)) return(NA_real_)
+      sum(w * Sc[j]^2) / (sum(w) * xrss_) }, numeric(1))
+    sf_stats <- function(Yd, Xd, Nd) {
+      Zd <- Xd[, -fi, drop = FALSE]
+      if (is.null(Nd)) {
+        XtXid <- solve(crossprod(Xd)); Hd <- XtXid %*% t(Xd)
+        hd <- rowSums((Xd %*% XtXid) * Xd)
+        a3d <- Hd[fi, ]^2 / pmax(1 - hd, 1e-8)^2
+        bsed <- function(Ym) { bh <- Hd %*% Ym; r <- Ym - Xd %*% bh
+          list(b = bh[fi, ], se = sqrt(colSums(a3d * r^2))) }
+        xrd <- if (ncol(Zd)) as.numeric(Xd[, fi] - Zd %*%
+                 solve(crossprod(Zd), crossprod(Zd, Xd[, fi]))) else Xd[, fi]
+        Ld <- bsed(Yd); Scd <- as.numeric(crossprod(Yd, xrd)); xs <- sum(xrd^2)
+        Ed <- lapply(names(engines), function(e) {
+          re <- engines[[e]]; tB <- bsed(Yd %*% WM[[e]])
+          vB <- abs(tB$b / tB$se); vB[!HAS[[e]] | !is.finite(vB)] <- NA_real_
+          list(A = lensA_w(Ld, re), C = lensC_x(Scd, mlt * re, xs), B = vB) })
+      } else {
+        QZd <- if (ncol(Zd)) qr(Zd) else NULL
+        rzd <- function(A) if (is.null(QZd)) A else qr.resid(QZd, A)
+        hZd <- if (ncol(Zd)) rowSums((Zd %*% solve(crossprod(Zd))) * Zd) else
+          rep(0, n)
+        xrd <- as.numeric(rzd(Xd[, fi, drop = FALSE]))
+        prepd <- function(Nraw) {
+          Nt <- rzd(Nraw); nn <- colSums(Nt^2)
+          z0 <- !is.finite(nn) | nn <= 1e-12
+          Nt[, z0] <- 0; nn[z0] <- 1
+          XR <- xrd - sweep(Nt, 2, colSums(Nt * xrd) / nn, "*")
+          list(Nt = Nt, nn = nn, XR = XR, xs = colSums(XR^2)) }
+        fwld <- function(Ym, P) {
+          Yt <- rzd(Ym); b <- colSums(P$XR * Yt) / P$xs
+          sn <- colSums(P$Nt * Yt)
+          r <- Yt - sweep(P$Nt, 2, sn / P$nn, "*") - sweep(P$XR, 2, b, "*")
+          h <- hZd + sweep(P$Nt^2, 2, P$nn, "/") + sweep(P$XR^2, 2, P$xs, "/")
+          list(b = b, se = sqrt(colSums(sweep(P$XR, 2, P$xs, "/")^2 * r^2 /
+                                          pmax(1 - h, 1e-8)^2))) }
+        Pd <- prepd(Nd); Ld <- fwld(Yd, Pd); Scd <- colSums(Pd$XR * Yd)
+        Ed <- lapply(names(engines), function(e) {
+          re <- engines[[e]]; mw <- mlt * re; W <- WM[[e]]
+          tB <- fwld(Yd %*% W, prepd(Nd %*% W))
+          vB <- abs(tB$b / tB$se); vB[!HAS[[e]] | !is.finite(vB)] <- NA_real_
+          list(A = lensA_w(Ld, re),
+               C = vapply(gi, function(j) {
+                 w <- abs(mw[j]); if (!sum(w)) return(NA_real_)
+                 sum(w * Scd[j]^2 / Pd$xs[j]) / sum(w) }, numeric(1)),
+               B = vB) })
+      }
+      names(Ed) <- names(engines)
+      list(L = Ld, E = Ed) }
+    Nm0 <- if (!is.null(nuisance)) Nm else NULL
+    ob <- sf_stats(Y, X, Nm0)
+    L0 <- ob$L
+    E <- lapply(names(engines), function(e)
+      list(A_obs = ob$E[[e]]$A, C_obs = ob$E[[e]]$C, B_obs = ob$E[[e]]$B,
+           A_n = matrix(NA_real_, B, length(ug)),
+           C_n = matrix(NA_real_, B, length(ug)),
+           B_n = matrix(NA_real_, B, length(ug))))
+    names(E) <- names(engines)
+    for (b in seq_len(B)) {
+      sg <- SG[b, ]
+      dr <- sf_stats(Y * sg, Xd_of(sg), if (is.null(Nm0)) NULL else Nm0 * sg)
+      for (e in names(engines)) {
+        E[[e]]$A_n[b, ] <- dr$E[[e]]$A
+        E[[e]]$C_n[b, ] <- dr$E[[e]]$C
+        E[[e]]$B_n[b, ] <- dr$E[[e]]$B }
+    }
+  } else if (!is.null(nuisance)) {
+    ## ---- COLUMN-SPECIFIC NUISANCE (0.99.36; Decision 55) ----------------
+    ## Each CpG's model is the shared design plus its own nuisance column
+    ## (its first-time value). Frisch-Waugh pieces per column: the nuisance
+    ## residualised on the shared covariates (Nt), the term residualised on
+    ## both (XRn), all orthogonal, so b, the residual sum of squares and the
+    ## HC3 leverages are column sums. The null keeps each column's own
+    ## reduced model (shared covariates + own nuisance) and moves its
+    ## residuals by ONE rearrangement shared by all columns (Freedman-Lane
+    ## with test-specific nuisance regressors; Winkler et al. 2014).
+    QZ <- if (ncol(Zo)) qr(Zo) else NULL
+    rz <- function(A) if (is.null(QZ)) A else qr.resid(QZ, A)
+    hZ <- if (ncol(Zo)) rowSums((Zo %*% solve(crossprod(Zo))) * Zo) else
+      rep(0, n)
+    dfr <- n - ncol(X) - 1L
+    prep <- function(Nraw) {
+      Nt <- rz(Nraw); nn <- colSums(Nt^2)
+      z0 <- !is.finite(nn) | nn <= 1e-12
+      Nt[, z0] <- 0; nn[z0] <- 1
+      XR <- xr - sweep(Nt, 2, colSums(Nt * xr) / nn, "*")
+      list(Nt = Nt, nn = nn, XR = XR, xs = colSums(XR^2)) }
+    fwl <- function(Ym, P) {
+      Yt <- rz(Ym); sx <- colSums(P$XR * Yt); b <- sx / P$xs
+      sn <- colSums(P$Nt * Yt)
+      if (null == "exchange") {
+        rss <- colSums(Yt^2) - sn^2 / P$nn - sx^2 / P$xs
+        se <- sqrt(pmax(rss, 0) / dfr / P$xs)
+      } else {
+        r <- Yt - sweep(P$Nt, 2, sn / P$nn, "*") - sweep(P$XR, 2, b, "*")
+        h <- hZ + sweep(P$Nt^2, 2, P$nn, "/") + sweep(P$XR^2, 2, P$xs, "/")
+        se <- sqrt(colSums(sweep(P$XR, 2, P$xs, "/")^2 * r^2 /
+                             pmax(1 - h, 1e-8)^2))
+      }
+      list(b = b, se = se) }
+    PN <- prep(Nm)
+    gam <- colSums(PN$Nt * Res) / PN$nn
+    FitN <- Fit + sweep(PN$Nt, 2, gam, "*")
+    ResN <- Res - sweep(PN$Nt, 2, gam, "*")
+    lensC_n <- function(Sc, mltw_e) vapply(gi, function(j) {
+      w <- abs(mltw_e[j]); if (!sum(w)) return(NA_real_)
+      sum(w * Sc[j]^2 / PN$xs[j]) / sum(w) }, numeric(1))
+    ## composite lens: the unit's aligned score of the response, with the
+    ## unit's aligned score of the nuisance as its own nuisance (the same
+    ## weights); a draw of the score is the score of the drawn columns
+    Wn_of <- function(mltw_e) matrix(vapply(gi, function(j) {
+      w <- rep(0, ncol(Y)); s <- sum(abs(mltw_e[j]))
+      if (s > 0) w[j] <- mltw_e[j] / s
+      w }, numeric(ncol(Y))), ncol = length(gi))
+    UN <- lapply(engines, function(re) {
+      Wk <- Wn_of(mlt * re)
+      list(W = Wk, P = prep(Nm %*% Wk), has = colSums(abs(Wk)) > 0) })
+    lensB_n <- function(Ym, u) { t <- fwl(Ym %*% u$W, u$P)
+      v <- abs(t$b / t$se); v[!u$has | !is.finite(v)] <- NA_real_; v }
+    L0 <- fwl(Y, PN)
+    S0 <- colSums(PN$XR * Y)
+    E <- lapply(names(engines), function(e) {
+      re <- engines[[e]]; mw <- mlt * re
+      list(A_obs = lensA_w(L0, re), C_obs = lensC_n(S0, mw),
+           B_obs = lensB_n(Y, UN[[e]]),
+           A_n = matrix(NA_real_, B, length(ug)),
+           C_n = matrix(NA_real_, B, length(ug)),
+           B_n = matrix(NA_real_, B, length(ug))) })
+    names(E) <- names(engines)
+    for (b in seq_len(B)) {
+      Ys <- FitN + ResN[PM[b, ], , drop = FALSE]
+      Lp <- fwl(Ys, PN); Scp <- colSums(PN$XR * Ys)
+      for (e in names(engines)) { re <- engines[[e]]; mw <- mlt * re
+        E[[e]]$A_n[b, ] <- lensA_w(Lp, re)
+        E[[e]]$C_n[b, ] <- lensC_n(Scp, mw)
+        E[[e]]$B_n[b, ] <- lensB_n(Ys, UN[[e]]) }
+    }
+  } else {
   ## observed + null lens statistics, per engine, on the shared stream -----
   L0 <- bse(Y); S0 <- as.numeric(crossprod(Res, xr))
   E <- lapply(names(engines), function(e) {
@@ -284,7 +603,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
          C_n = matrix(NA_real_, B, length(ug)),
          B_n = matrix(NA_real_, B, length(ug))) })
   names(E) <- names(engines)
-  for (b in seq_len(B)) {
+  if (null == "exchange") for (b in seq_len(B)) {
     ix <- PM[b, ]
     Lp <- bse(Fit + Res[ix, , drop = FALSE])
     Scp <- as.numeric(crossprod(Res[ix, , drop = FALSE], xr))
@@ -293,6 +612,7 @@ dmsa_triangulate <- function(M, data, rhs, term, units, alignment, block = NULL,
       E[[e]]$A_n[b, ] <- lensA_w(Lp, re)
       E[[e]]$C_n[b, ] <- lensC_w(Scp, mw)
       E[[e]]$B_n[b, ] <- lensB_w(ypv, Sc_lists[[e]]) }
+  }
   }
   ## fuse engines per lens. Single engine -> its own RAW statistic (see the
   ## width-advantage note inside fuse()); combined -> the MEAN of the two

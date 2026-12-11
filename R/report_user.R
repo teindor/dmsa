@@ -54,10 +54,33 @@
   Filter(nzchar, c(oc, others, frame$covariates, frame$chip))
 }
 
+## hg38 positions of probes from cpgdirection's annotation (cpgdirection
+## 1.1.0 exports cpgd_cpg_annotation(); older versions do not, and NULL is
+## returned). One row per probe, in the order given.
+.rp_hg38_coords <- function(probes) {
+  ns <- asNamespace("cpgdirection")
+  if (!exists("cpgd_cpg_annotation", envir = ns, inherits = FALSE))
+    return(NULL)
+  f <- get("cpgd_cpg_annotation", envir = ns)
+  a <- as.data.frame(f(as.character(probes), build = "hg38", genes = FALSE,
+                       qc = FALSE))
+  if (!all(c("chr", "pos") %in% names(a)) || nrow(a) != length(probes))
+    return(NULL)
+  data.frame(probe = as.character(probes), chr = as.character(a$chr),
+             pos = suppressWarnings(as.numeric(a$pos)),
+             stringsAsFactors = FALSE)
+}
+
 ## per-probe slopes for one unit (for the locus panel)
 .rp_probe_fits <- function(frame, oc, cols) {
   ff <- stats::as.formula(paste("~", paste(.rp_rhs(frame, oc), collapse = "+")))
   X <- stats::model.matrix(ff, frame$data)
+  ## a change frame's mean (a constant term) stands in for the intercept;
+  ## the other columns are centred so it is the change at their means
+  if (oc %in% colnames(X) && stats::sd(X[, oc]) == 0) {
+    X <- X[, colnames(X) != "(Intercept)", drop = FALSE]
+    for (j in setdiff(colnames(X), oc)) X[, j] <- X[, j] - mean(X[, j])
+  }
   fi <- which(colnames(X) == oc)
   XtXi <- solve(crossprod(X)); H <- XtXi %*% t(X)
   Y <- frame$M[, cols, drop = FALSE]
@@ -87,7 +110,12 @@
                         weighting = frame$weighting %||% "combined",
                         w_floor = frame$w_floor %||% 1.5, seed = frame$seed,
                         ri_group = if (.nz(frame$chip_random))
-                                     frame$data[[frame$chip_random]] else NULL)
+                                     frame$data[[frame$chip_random]] else NULL,
+                        null = frame$null %||% "exchange",
+                        rel_data = .chg_rel(frame, colnames(Ms)),
+                        nuisance = .chg_nuis(frame, colnames(Ms)),
+                        ri_incidence = .chg_inc(frame),
+                        flip = .chg_flip(frame))
   r$system_id <- s$system_id; r$system <- s$system; r$outcome <- oc
   ## realized family-wise error of the pre-registered any-lens rule IN THIS FAMILY,
   ## measured from the run's own permutation stream (share of null draws
@@ -1036,7 +1064,9 @@
                       probe = pr$probe, column = gmap$column, d = pr$d,
                       b = pr$b, se = pr$se, z = pr$b / pr$se, p_nominal = pr$p,
                       estimator = .est,
-                      scale = if (.est == "engine")
+                      scale = if (.est == "engine" && !is.null(frame$change))
+                        paste0(.chg_panel_words(frame$change), " (the test's own per-probe fit)")
+                      else if (.est == "engine")
                         "winsorised + standardised M per SD of the term (the test's own per-probe fit)" else
                         "raw M (report OLS; no test ran for this panel)",
                       stringsAsFactors = FALSE)
@@ -1076,13 +1106,29 @@
       pos <- "cascade"
     }
   }
+  ## a gene whose CpGs the cascade does not all hold: hg38 positions from
+  ## cpgdirection's own annotation (cpgdirection >= 1.1.0), the same build as
+  ## the gene model (0.99.36)
+  if (is.null(pos)) {
+    co <- .rp_try("locus: hg38 coordinates", .rp_hg38_coords(gmap$probe),
+                  outcome = oc, level = "gene", unit = gene,
+                  fallback = "hg19 coordinates without the gene model")
+    if (!is.null(co) && all(is.finite(co$pos))) {
+      pr$chr <- co$chr; pr$pos <- co$pos; pr$genome <- "hg38"
+      pos <- "cpgdirection hg38"
+    }
+  }
+  ## last resort: cpgdirection's hg19 table, which the direction engine uses.
+  ## hg19 probes are never drawn beside the hg38 gene model (below).
   if (is.null(pos)) {
     co <- .rp_try("locus: manifest coordinates", dmsa_probe_coords(gmap$probe),
                   outcome = oc, level = "gene", unit = gene,
                   fallback = "probes evenly spaced")
-    if (!is.null(co) && all(c("probe", "pos") %in% names(co)))
-      pr <- merge(pr, co[, intersect(c("probe", "chrom", "pos"), names(co))],
-                  by = "probe", all.x = TRUE)
+    if (!is.null(co) && all(c("probe", "pos") %in% names(co))) {
+      i <- match(pr$probe, co$probe)
+      pr$chr <- co$chr[i]; pr$pos <- co$pos[i]; pr$genome <- "hg19"
+      pos <- "hg19"
+    }
   }
   ## `gene_models` on the frame decides whether the report goes to the network
   ## for exon structure. A report must not silently make HTTP calls, so this is
@@ -1121,6 +1167,17 @@
     frame$gene_models          # NULL, or a table the caller built once
   if (is.data.frame(gm) && "gene" %in% names(gm))
     gm <- gm[gm$gene == gene, , drop = FALSE]
+  if (identical(pos, "hg19") && !is.null(gm)) {
+    message("locus panel for ", gene, ": the CpG positions available are ",
+            "hg19 and the gene model is hg38, so the panel is drawn at the ",
+            "hg19 positions without the gene model (cpgdirection >= 1.1.0 ",
+            "supplies hg38 positions)")
+    .rp_qc_note("locus: gene model (Ensembl)", "CpG positions are hg19",
+                outcome = oc, level = "gene", unit = gene,
+                severity = "fell back",
+                fallback = "hg19 positions without the hg38 gene model")
+    gm <- NULL
+  }
   ## A NAMED gene's locus panel MUST be printed: the full
   ## panel (gene model, genomic coordinates) is attempted first; if any of
   ## that layered context fails to draw, the panel falls back to the bare,
@@ -1410,7 +1467,12 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                             w_floor = frame$w_floor %||% 1.5, seed = frame$seed,
                             ri_group = if (.nz(frame$chip_random))
                                          frame$data[[frame$chip_random]]
-                                       else NULL)
+                                       else NULL,
+                            null = frame$null %||% "exchange",
+                            rel_data = .chg_rel(frame, colnames(sy$M)),
+                            nuisance = .chg_nuis(frame, colnames(sy$M)),
+                            ri_incidence = .chg_inc(frame),
+                            flip = .chg_flip(frame))
       r$system_id <- NA; r$system <- r$unit; r$outcome <- oc; r$level <- "system"
       .mb <- attr(r, "union_null_min")
       r$fwer_realized <- if (length(.mb) && any(is.finite(.mb)))
@@ -1441,9 +1503,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
         gm <- s$map; gm$module <- mm$module[match(gm$gene, mm$gene)]
         keep <- !is.na(gm$module)
         if (sum(keep) < 2) next
-        al <- dmsa_align(data.frame(cpg = gm$probe[keep],
-                                    d = gm$best_direction[keep],
-                                    p_plus = gm$p_plus[keep]),
+        al <- dmsa_align(.align_input(gm, keep),
                          genes = gm$gene[keep], level = "gene")
         r <- .report_gene_level(frame, oc, sid,
                                 units = gm$module[keep], alignment = al,
@@ -1579,9 +1639,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       s <- frame$sets[[as.character(sid)]]
       k <- s$map$gene == g
       if (sum(k) < 1) next
-      al <- dmsa_align(data.frame(cpg = s$map$probe[k],
-                                  d = s$map$best_direction[k],
-                                  p_plus = s$map$p_plus[k]),
+      al <- dmsa_align(.align_input(s$map, k),
                        genes = s$map$probe[k], level = "gene")
       r <- .report_gene_level(frame, oc, sid, units = s$map$probe[k],
                               alignment = al,
@@ -1607,7 +1665,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     for (oc in frame$outcome) {
       gl <- RES[RES$level == "gene", , drop = FALSE]
       if (nrow(gl[gl$outcome == oc, ])) {
-        fp <- file.path(outdir, "figures", paste0("overview_", oc))
+        fp <- file.path(outdir, "figures", paste0("overview_", .rp_oc_file(oc)))
         ## one panel per system, paginated at 40 units - the
         ## function returns every file it actually wrote
         .ovf <- .rp_fig_overview(frame, gl, oc, fp)
@@ -1616,7 +1674,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       ## module level gets its own panel: it is a declared level of the
       ## hierarchy and was the only one with no figure
       if (any(RES$level == "module" & RES$outcome == oc)) {
-        mp <- file.path(outdir, "figures", paste0("modules_", oc))
+        mp <- file.path(outdir, "figures", paste0("modules_", .rp_oc_file(oc)))
         if (!is.null(.rp_fig_modules(frame, RES, oc, mp)))
           figs <- c(figs, paste0(mp, ".", frame$plot_type))
       }
@@ -1628,7 +1686,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
     hits <- RES[RES$level == "gene" & RES$selected, , drop = FALSE]
     for (i in seq_len(nrow(hits))) {
       fp <- file.path(outdir, "figures",
-                      paste0("locus_", hits$unit[i], "_", hits$outcome[i]))
+                      paste0("locus_", hits$unit[i], "_", .rp_oc_file(hits$outcome[i])))
       .lf <- .rp_fig_locus(frame, hits$outcome[i], hits$system_id[i],
                            hits$unit[i], TRUE, fp,
                            fits = probe_fits[[paste(hits$outcome[i],
@@ -1648,7 +1706,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
         fb <- file.path(outdir, "figures",
                         paste0("response_",
                                .rp_unit_file(frame, hits$unit[i], "gene"),
-                               "_", hits$outcome[i]))
+                               "_", .rp_oc_file(hits$outcome[i])))
         r <- .rp_try("figure: response curve",
                      .rp_fig_binary(frame, hits$outcome[i], "gene",
                                     hits$family[i] %||%
@@ -1673,7 +1731,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       fp <- file.path(outdir, "figures",
                       paste0("moderation_", gsub("[^A-Za-z0-9]+", "_",
                                .rp_unit_file(frame, mh$unit[i], mh$level[i])),
-                             "_", mh$outcome[i]))
+                             "_", .rp_oc_file(mh$outcome[i])))
       if (!is.null(.rp_fig_moderation(frame, mh[i, ], fp)))
         figs <- c(figs, paste0(fp, ".", frame$plot_type))
       ## companion surface for a moderated non-linear model
@@ -1701,7 +1759,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                       paste0("shape_", SHAPE$level[i], "_",
                              gsub("[^A-Za-z0-9]+", "_",
                                .rp_unit_file(frame, SHAPE$unit[i], SHAPE$level[i])),
-                             "_", SHAPE$outcome[i]))
+                             "_", .rp_oc_file(SHAPE$outcome[i])))
       if (!is.null(.rp_fig_shape(frame, SHAPE$outcome[i], SHAPE$level[i],
                                  SHAPE$family[i], SHAPE$unit[i], SHAPE[i, ], fp)))
         figs <- c(figs, paste0(fp, ".", frame$plot_type))
@@ -1727,11 +1785,29 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
   }
 
   bar$tick()                                   # figures done
+  ## ---- two-time change (0.99.36): what was asked, the null, the chip ------
+  CHG <- NULL
+  if (!is.null(frame$change)) {
+    fc <- frame$change
+    CHG <- list(question = fc$question, design = fc$design, null = frame$null,
+                sentence = fc$sentence, exposure_timing = fc$exposure_timing,
+                warnings = fc$warnings, batch = fc$batch,
+                n_mixed_chips = fc$n_mixed_chips,
+                n_arrays_mixed_chips = fc$n_arrays_mixed_chips,
+                chip_balance = fc$chip_balance,
+                run_effect = tryCatch(.chg_run_effect(frame, RES),
+                                      error = function(e) NULL))
+    ## every result row says which change question it answers
+    if (!is.null(RES)) RES$question <- fc$question
+    if (!is.null(CHG$run_effect))
+      CHG$run_effect <- cbind(question = fc$question, CHG$run_effect,
+                              stringsAsFactors = FALSE)
+  }
   ## ---- tables ------------------------------------------------------------
   tabs <- character(0)
   if (frame$tables) {
     if (!is.null(RES)) {
-      keep <- intersect(c("level", "outcome", "system", "unit", "n_probes",
+      keep <- intersect(c("level", "outcome", "question", "system", "unit", "n_probes",
                           "concordance", "direction", "p_coherence",
                           "p_coherence_adj", "p_composite", "p_composite_adj",
                           "p_diffuse", "p_diffuse_adj",
@@ -1761,6 +1837,20 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       .rp_write_table(.rp_add_unit_label(frame, hits), file.path(outdir, "tables", "hits"), frame,
                       "DMSA - units surviving their level-local family")
       tabs <- c(tabs, file.path(outdir, "tables", c("units", "hits")))
+      ## two-time change (0.99.36): the run-effect check and the chip balance
+      if (!is.null(CHG$run_effect)) {
+        .rp_write_table(CHG$run_effect, file.path(outdir, "tables",
+                                                  "run_effect"), frame,
+                        paste("DMSA - change inside chips that hold both",
+                              "times, against the overall change"))
+        tabs <- c(tabs, file.path(outdir, "tables", "run_effect"))
+      }
+      if (!is.null(CHG$chip_balance)) {
+        .rp_write_table(CHG$chip_balance, file.path(outdir, "tables",
+                                                    "chip_balance"), frame,
+                        "DMSA - do both groups sit on the same chips?")
+        tabs <- c(tabs, file.path(outdir, "tables", "chip_balance"))
+      }
       if (!is.null(RS) && nrow(RS)) {
         ## The added table must not move the session's random stream: gt
         ## draws a random id for every HTML table it writes, so one more
@@ -1855,9 +1945,12 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
       sprintf("**n = %d. %d system(s), %d mapped probes (cpg_map = '%s'). %s within level-local families, B = %d, seed %d.%s**",
               nrow(frame$data), nrow(frame$systems), nrow(frame$map),
               frame$cpg_map, frame$correction, frame$B, frame$seed,
-              if (frame$frame_role == "outcome")
+              if (!is.null(frame$change))
+                sprintf(" Two-time change, %s; null: %s.", frame$change$question,
+                        if (identical(frame$null, "signflip")) "sign flip" else "exchange")
+              else if (frame$frame_role == "outcome")
                 " frame_role = outcome: the named columns PREDICT the methylation frame; direction language is expression tone." else ""),
-      "", "## Summary", "")
+      "", .chg_report_md(frame, CHG), "## Summary", "")
     if (frame$moderation && !is.null(MOD)) {
       mh <- MOD[MOD$selected, , drop = FALSE]
       tp <- MOD[which.min(MOD$p_composite), ]
@@ -1983,9 +2076,12 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                                    character(1))) %in% locus_fail)
         if (any(.drawn))
           md <- c(md, "", sprintf(
-            "Each named gene has its locus panel: %s. The bars in panel C are the gene test's own per-probe estimates (winsorised, standardised methylation per SD of the tested term - the same preprocessing, adjustment and random-intercept transform as the test); the numbers drawn are in `tables/locus_probes.csv`, one row per probe, so figure and test can be checked against each other.",
+            paste0("Each named gene has its locus panel: %s. The bars in panel C are the gene test's own per-probe estimates (",
+                   if (!is.null(frame$change)) .chg_panel_words(frame$change)
+                   else "winsorised, standardised methylation per SD of the tested term - the same preprocessing, adjustment and random-intercept transform as the test",
+                   "); the numbers drawn are in `tables/locus_probes.csv`, one row per probe, so figure and test can be checked against each other."),
             paste(sprintf("`figures/locus_%s_%s.%s`", hits$unit[.drawn],
-                          hits$outcome[.drawn], frame$plot_type),
+                          .rp_oc_file(hits$outcome[.drawn]), frame$plot_type),
                   collapse = ", ")))
         if (length(locus_fail))
           md <- c(md, "", sprintf(
@@ -2358,6 +2454,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
 
   structure(list(results = RES, moderation = MOD,
                  moderation_left_out = MOD_OUT, shape = SHAPE,
+                 change = CHG,
                  random_sets = RS,
                  probes = probe_res, qc = .rp_qc_rows(),
                  bridge = bridge, figures = figs, tables = tabs,
@@ -2407,9 +2504,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
         if (weighted_only && !.rp_has_weight(s$map, k)) {
           lo[[length(lo) + 1L]] <- gone(s$system, g); next
         }
-        al <- dmsa_align(data.frame(cpg = s$map$probe[k],
-                                    d = s$map$best_direction[k],
-                                    p_plus = s$map$p_plus[k]),
+        al <- dmsa_align(.align_input(s$map, k),
                          genes = s$map$gene[k], level = "gene")
         fam[[g]] <- list(columns = s$map$column[k], alignment = al)
       }
@@ -2432,9 +2527,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
                                           s$map$probe[i])
             next
           }
-          al <- dmsa_align(data.frame(cpg = s$map$probe[i],
-                                      d = s$map$best_direction[i],
-                                      p_plus = s$map$p_plus[i]),
+          al <- dmsa_align(.align_input(s$map, i),
                            genes = s$map$probe[i], level = "gene")
           fam[[s$map$probe[i]]] <- list(columns = s$map$column[i],
                                         alignment = al)
@@ -2454,9 +2547,7 @@ dmsa_report.dmsa_frame <- function(frame, progress = NULL, beep = NULL,
         if (weighted_only && !.rp_has_weight(s$map, k)) {
           lo[[length(lo) + 1L]] <- gone(s$system, m); next
         }
-        al <- dmsa_align(data.frame(cpg = s$map$probe[k],
-                                    d = s$map$best_direction[k],
-                                    p_plus = s$map$p_plus[k]),
+        al <- dmsa_align(.align_input(s$map, k),
                          genes = s$map$gene[k], level = "gene")
         fam[[m]] <- list(columns = s$map$column[k], alignment = al)
       }
@@ -2646,6 +2737,10 @@ print.dmsa_report <- function(x, ...) {
 ## and, worse, sounds like an ordinary EWAS hit. So the report writes the
 ## sentences, with this run's own numbers in them, rather than leaving a user to
 ## reverse-engineer the phrasing from a table.
+## an outcome name as it goes into a figure file name: a change frame's
+## internal ".change" must not leave a file "locus_FKBP5_.change.png"
+.rp_oc_file <- function(oc) sub("^\\.+", "", oc)
+
 .rp_tone <- function(d) if (is.na(d)) "an undetermined expression tone" else
   if (d > 0) "a HIGHER expression tone" else "a LOWER expression tone"
 
@@ -2675,6 +2770,8 @@ print.dmsa_report <- function(x, ...) {
 }
 
 .rp_dir_sentence <- function(frame, oc, direction, what) {
+  if (!is.null(frame$change))
+    return(.chg_dir_sentence(frame, oc, direction, what))
   k <- (frame$outcome_kind %||% list())[[oc]]
   kind <- if (is.null(k)) "continuous" else k$kind
   tone <- .rp_tone(direction)
@@ -3793,6 +3890,7 @@ print.dmsa_report <- function(x, ...) {
       if (!is.null(SHAPE) && nrow(SHAPE))
         " These unit-level tests are linear in the aligned score; departure from linearity was assessed separately and is reported below."
       else ""), "",
+    .chg_methods_md(frame),
     paste("Direction is reported as expression tone, not methylation level: a",
           "negative direction means the observed methylation pattern is",
           "consistent with lower expression of the unit, whichever way the",

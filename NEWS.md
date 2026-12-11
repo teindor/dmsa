@@ -1,3 +1,123 @@
+# dmsa 0.99.36
+
+Two-time change inside `dmsa_frame()` and `dmsa_report()` (rulings 49 to 53 of
+6 December 2026, 54 to 59 of 7 December, 61 and 62 of 9 and 10 December). A
+frame built without `change =` is unchanged: the 21 blocks of the reference
+run give identical results under 0.99.35 and 0.99.36.
+
+* **Checked on Project Alpha (part 5).** A plasmode null on the real T1 to T4
+  arrays, chips, covariates and couples (77 couples, 78 chips; time labels
+  swapped per couple, partners' roles swapped within couples, a simulated
+  exposure and a simulated outcome; 60 runs per design, B = 199, both
+  engines, the HPA and oxytocin systems). With the joint flip, families named
+  anything in 3 to 8% of null runs for whole-sample change, 3 to 10% for the
+  partners' difference and 9 to 13% for change given baseline (stated rate
+  10%); single units fell below p = .05 in 2 to 6% of runs. The exchange
+  designs (exposure 5 to 17%, outcome 7 to 15%, within Monte Carlo error) are
+  untouched by the joint flip and gave identical numbers in both runs. The
+  combined and the flat engine are calibrated alike, so change frames keep
+  both, with the combined engine naming (Decision 62). In Alpha no chip holds
+  both times, so a whole-sample change cannot be told apart from a T1 to T4
+  run effect; the partners' difference is not affected, and the report says
+  so.
+
+* **`dmsa_frame(id =, time =, change =, exposure_timing =)`.** Long data, one
+  row per person and time, becomes one row per person (or per couple) and the
+  ordinary frame runs on it. `change` has no default. This part runs
+  `change = "change"`: per CpG, after minus before, on an exposure or on its
+  own. Both times are put on one stacked scale per CpG first, so a shift
+  common to everyone stays a shift; a covariate that differs between the two
+  times enters as its change, one that does not enters as it is.
+* **The null matches the design.** With no exposure, the sign of each
+  person's change is flipped, a whole couple's together when `blocks` names
+  couples. With a between-person exposure, whole couples are exchanged. With
+  a two-level exposure that every couple of two holds one of each (a fixed
+  role, such as mother and father), the test is the mean of each couple's
+  focal-minus-reference change with one sign per couple, and couples with one
+  partner are left out of it and counted. The frame records the question, the
+  sentence it stands for, the null and the counts in `frame$change`.
+* **`change = "change_given_baseline"`** (Decisions 55 and 56): among people
+  with the same first-time methylation, does the second time differ by the
+  exposure? Each CpG is adjusted for its own first-time value (ANCOVA per
+  CpG, which equals the change score adjusted for baseline); with a fixed role
+  the couple's difference is adjusted for the couple's first-time difference.
+  With `exposure_timing = "randomized"` this is constrained longitudinal
+  analysis (cLDA) on the complete pairs: with two times the two give the same
+  estimate, and the frame counts people with only the second time, whom cLDA
+  would add. With `"before_first_time"` a warning says that the baseline may
+  already carry part of the exposure's effect.
+* **`change = "change_predicts"`** (Decision 57): does the change predict a
+  later outcome (`outcomes =`, read from the second time's row)? Whole couples
+  are exchanged. `baseline_adjust = TRUE` adjusts each CpG's change for its own
+  first-time value, with a warning on what that asks.
+* **`batch =`, the chip as a random intercept** (Decision 58). Each chip,
+  a nominal category, gets its own random shift; a person's change carries
+  the shift of the second-time chip minus that of the first-time chip.
+  Fitted as generalized least squares with V = I + gamma AA' (A the
+  row-by-chip incidence), which reproduces lme4 on the stacked times with the
+  person fixed and the chip random; gamma by REML once per tested family,
+  pooled over its CpGs, each with its own residual variance (Decision 59:
+  estimated on the aligned score alone it left the diffuse lens over-rejecting
+  under strong chip effects), then the transform before any draw. For a couple's difference the
+  incidence is the focal partner's minus the reference partner's.
+  `dmsa_triangulate(ri_incidence =)` carries it.
+* **Run-effect check and chip balance** (Decision 53). For every named unit,
+  the second-minus-first contrast of its aligned score inside chips that hold
+  both times is set against the overall change (`tables/run_effect`; a flag,
+  not a correction). A two-level exposure or role gets `tables/chip_balance`:
+  the chips each group sits on at each time and the chips they share.
+  `dmsa_report()` returns both in `$change`.
+* A whole-sample or role change frame with no covariates runs (the design
+  check built an empty formula), and a role frame, whose rows are couples, no
+  longer prints the "no exchangeability blocks declared" note.
+* **The report says what was asked.** For a change frame, `summary.md` opens
+  with a section of its own: the question in one sentence, how it differs
+  from the other two questions (with Lord's paradox where "change" and
+  "change given baseline" can disagree), which null was used and why, who
+  entered (people with both times, couples, people left out), whether the
+  change is composition-adjusted or change in bulk tissue, the chip model
+  with the number of chips and arrays that hold both times, the run-effect
+  check and the chip balance in words, and the warnings. Every row of
+  `tables/units` and `tables/hits`, and of `tables/run_effect`, carries a
+  `question` column. The direction sentence follows the question ("From 1 to
+  4, the methylation of FKBP5 changed toward a HIGHER expression tone"), the
+  term is labelled "change from 1 to 4" (or "difference in change ..., 2
+  minus 1" for a role), the Methods paragraph gains the change design and its
+  null, and the locus panel says what its bars are. Figure files no longer
+  carry the internal name (`locus_FKBP5_change.png`, not `locus_FKBP5_.change.png`).
+  The test-drive notes drop the `frame_role` and fixed-chip lines that do not
+  apply to a change frame and state the chip model instead.
+* **`dmsa_triangulate(nuisance =)`**: a nuisance regressor of each column's
+  own. Each column's model is the shared design plus its own column, the
+  composite lens adds the unit's aligned score of the nuisance, and the null
+  keeps each column's own reduced model under one shared rearrangement
+  (Freedman-Lane with test-specific regressors; Winkler et al. 2014). The
+  comparison against random gene sets fits the background the same way.
+* **`dmsa_triangulate(null = "signflip")`** tests a mean: the responses stay
+  uncentred, each block gets one sign per draw, and the standard errors are
+  HC3. With the sign go the block's responses, the design columns named in
+  `flip =` and the `nuisance` values, and the whole model is refit in every
+  draw (Decision 61): this is what a swap of each block's two times does to
+  the data, so the null is exact under that swap. The change frame names in
+  `flip` the covariates entered as their change (and, for a role, every
+  couple difference); they are left uncentred, so the mean tested is the
+  change at no change in them, as the report says. On the Alpha T1 to T4
+  plasmode the earlier residual flip, with these covariates centred and held
+  fixed, named units in most null runs, because the control-probe and
+  composition changes carry the T1-versus-T4 run shift. The composite lens
+  tests the mean of the unit's aligned score. `rel_data =` measures the reliability weights on other
+  rows of the same probes (the two times stacked, centred within time).
+  `null = "exchange"`, the default, is byte-identical to 0.99.35.
+* **Fixes that change no result.** The report hands `dmsa_align()` each map's
+  evidence tier, so a gene whose cpgdirection calls all point one way (AVP,
+  SLC8A2 in blood) gets the curation note instead of the warning meant for a
+  hand-built map. A locus panel whose CpGs the cascade does not all hold takes
+  hg38 positions from cpgdirection's `cpgd_cpg_annotation()` (cpgdirection
+  1.1.0), and hg19 positions are never drawn beside the hg38 gene model; the
+  fallback also keeps the chromosome. Named `covariate_labels` keep their
+  names.
+* Tests: `test-change-frame.R`.
+
 # dmsa 0.99.35
 
 The four levels in mediation and moderated mediation, completed (rulings of 6

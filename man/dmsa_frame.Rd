@@ -65,7 +65,13 @@ dmsa_frame(
   table_type = c("html", "docx", "rtf"),
   outdir = "dmsa_output",
   autofix = TRUE,
-  random_sets = 2000
+  random_sets = 2000,
+  id = NULL,
+  time = NULL,
+  change = NULL,
+  exposure_timing = NULL,
+  batch = NULL,
+  baseline_adjust = FALSE
 )
 }
 \arguments{
@@ -404,6 +410,62 @@ a unit stands out among the reference genes: a relative comparison, not
 a calibrated significance test, and not adjusted for the number of
 units. A reference with fewer than 50 genes has no usable background,
 and the values are then \code{NA}.}
+
+\item{id, time}{Two-time change (0.99.36). With long data, one row per
+person and time, \code{id} names the person column and \code{time} the
+column holding the two times (the earlier value is the first time).
+Giving them declares a change frame, which then needs \code{change} and
+\code{exposure_timing}.}
+
+\item{change}{The question a change frame answers; there is no default.
+\code{"change"}: did methylation change, and, with \code{predictors},
+does the change depend on an exposure (the per-CpG model is
+after minus before on the exposure and the covariates). Both times are
+put on one stacked scale per CpG first, so a shift common to everyone
+stays a shift; a covariate that differs between the two times enters as
+its change. With no exposure the null flips the sign of each person's
+change (a whole couple's when \code{blocks} names couples); with a
+between-person exposure it exchanges whole couples; with a two-level
+exposure that every couple of two holds one of each (a fixed role, such
+as mother and father) the test is the mean of each couple's
+focal-minus-reference change, and couples with one partner are left out
+of it and counted. \code{"change_given_baseline"}: among people with
+the same first-time methylation, does the second time differ by the
+exposure? Each CpG is adjusted for its own first-time value (ANCOVA per
+CpG); the null keeps each CpG's own reduced model under one shared
+rearrangement. With a fixed role it compares partners who started at the
+same value. With \code{exposure_timing = "randomized"} this equals
+constrained longitudinal analysis (cLDA) on the complete pairs; the frame
+counts people with only the second time, whom cLDA would add. With
+\code{"before_first_time"} a warning says that adjusting for a baseline
+the exposure may already have shaped asks about a direct-like part.
+\code{"change_predicts"}: does the change predict a later outcome
+(\code{outcomes}, read from the second time's row)? Whole couples are
+exchanged.}
+
+\item{exposure_timing}{When the exposure was in place, relative to the
+first time: \code{"before_first_time"}, \code{"after_first_time"} or
+\code{"randomized"}. Required in a change frame.}
+
+\item{batch}{The chip column of a change frame, one chip per array.
+Each chip, a nominal category, gets its own random shift; a person's
+change carries the shift of the second-time chip minus that of the
+first-time chip, and a couple's difference the focal partner's minus the
+reference partner's. Fitted as generalized least squares with
+\eqn{V = I + \gamma AA'} (A the row-by-chip incidence), which is the
+stacked model with the person fixed and the chip random; \eqn{\gamma}
+by REML once per tested family, pooled over its CpGs (each with its own
+residual variance). Arrays on chips that hold both times
+feed a run-effect check, reported for every named unit (a flag, not a
+correction), and a two-level exposure or role gets a chip-balance
+table.}
+
+\item{baseline_adjust}{For \code{change = "change_predicts"} only:
+\code{TRUE} adjusts each CpG's change for its own first-time value, which
+asks whether the change predicts the outcome among people who started at
+the same value. Default \code{FALSE}: with measurement error, the
+adjusted version can show an association when only the first-time level
+predicts the outcome (Cain et al. 1992; Sorjonen et al. 2019).}
 }
 \value{
 object of class \code{dmsa_frame}.

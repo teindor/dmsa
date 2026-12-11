@@ -559,3 +559,17 @@ dmsa_balance <- function(alignment) {
     brake_genes       = length(unique(al$gene[al$usable & al$w_g < 0]))
   )
 }
+
+## The direction table a map hands to dmsa_align(): probe, call and p_plus,
+## plus the evidence tier when the map carries one. The tier changes nothing
+## in the alignment; it tells dmsa_align() that the calls came from
+## cpgdirection, so an all-one-direction set gets the curation note instead
+## of the warning meant for a hand-built map (0.99.36).
+.align_input <- function(map, k = NULL) {
+  if (is.null(k)) k <- seq_len(nrow(map))
+  out <- data.frame(cpg = map$probe[k], d = map$best_direction[k],
+                    p_plus = map$p_plus[k], stringsAsFactors = FALSE)
+  if (!is.null(map$direction_tier))
+    out$direction_tier <- as.character(map$direction_tier[k])
+  out
+}
