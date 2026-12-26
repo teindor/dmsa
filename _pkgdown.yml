@@ -46,10 +46,14 @@ navbar:
 reference:
   - title: The two-call interface
     desc: Declare the design once, run it once.
-    contents: [dmsa_frame, dmsa_report, dmsa_report_panels]
+    contents: [dmsa_frame, dmsa_report, dmsa_report_panels, dmsa_contract,
+               dmsa_coverage, dmsa_save_analysis_set]
   - title: Bioconductor interoperability
     desc: Working from a SummarizedExperiment.
     contents: [dmsa_se]
+  - title: Importing data
+    desc: Starting from a preprocessing pipeline's output.
+    contents: [dmsa_import, dmsa_cpg_columns]
   - title: Alignment and testing
     desc: The directional chain and the three lenses.
     contents: [dmsa_align, dmsa_directions, dmsa_triangulate,
@@ -64,11 +68,18 @@ reference:
                dmsa_polarity_fetch, dmsa_polarity_review, dmsa_polarity_sources,
                dmsa_reference, dmsa_reference_csv, dmsa_reference_read,
                dmsa_reference_template, dmsa_reference_write, dmsa_evidence,
-               alpha_polarity, alpha_gene_systems, alpha_reference, alpha_design]
+               alpha_polarity, alpha_gene_systems, alpha_reference,
+               alpha_reference_check, alpha_design]
   - title: Design, models and extensions
     contents: [dmsa_design, dmsa_check_design, dmsa_model, dmsa_model_omnibus,
                dmsa_fit, dmsa_moderate, dmsa_change, dmsa_outcome, dmsa_contrasts,
                dmsa_contrast_adjust, dmsa_mvalues, dmsa_gate, dmsa_balance]
+  - title: Path models
+    desc: Mediation, moderated mediation, transmission and concordance.
+    contents: [dmsa_mediate, dmsa_modmed, dmsa_transmit, dmsa_concordance]
+  - title: Power and sample size
+    contents: [dmsa_power_modmed, dmsa_n_modmed, dmsa_power_slope,
+               dmsa_power_transmit, dmsa_power_concordance]
   - title: Multiplicity
     contents: [dmsa_lfdr, dmsa_bfdr_select]
   - title: Figures
