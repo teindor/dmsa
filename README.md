@@ -17,6 +17,8 @@ the same finding moves when the analysis set changes — a failure mode we name
 and measure as **p-dancing** (`dmsa_pdance()`). DMSA's unit statistics are
 invariant to it.
 
+**Watch:** [DMSA in 88 seconds, a narrated walkthrough](https://youtu.be/zxAR8uCfQrw) (YouTube).
+
 ---
 
 ## What DMSA does
