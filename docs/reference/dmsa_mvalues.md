@@ -29,10 +29,10 @@ logit scale.
 beta <- matrix(runif(24, 0.05, 0.95), nrow = 6,
                dimnames = list(NULL, paste0("cg", 1:4)))
 round(head(dmsa_mvalues(beta), 3), 2)
-#>        cg1   cg2   cg3   cg4
-#> [1,] -2.24 -0.02 -0.88 -3.38
-#> [2,] -3.29 -1.05  1.09  2.54
-#> [3,] -3.51 -1.24  2.06  0.73
+#>       cg1   cg2   cg3   cg4
+#> [1,] 2.27 -2.74  0.54  1.07
+#> [2,] 1.54 -1.51 -4.15 -4.09
+#> [3,] 1.57  0.17 -0.04 -1.24
 ## clamping is what keeps a beta of exactly 0 or 1 from becoming +/-Inf
 dmsa_mvalues(c(0, 0.5, 1))
 #> [1] -13.28757   0.00000  13.28757

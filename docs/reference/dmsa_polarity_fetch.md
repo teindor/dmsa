@@ -70,11 +70,23 @@ Nothing returned here is a polarity. It is a proposal, and the
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-## Needs network access: each gene is one HTTP call to the chosen resources.
+## the selection to draft polarity for (offline, from the bundled sets)
 sel <- dmsa_select(systems = "hpa")
+sel
+#> dmsa selection from: Project Alpha 2026c (module-audited) 
+#>   1 system(s) selected | modules full | genes full | probes full
+#>    hpa              HPA axis & glucocorticoid signalling      8 mod    49 gene    538 cpg
+#>   total: 8 modules, 49 genes, 538 CpGs
+#>   module evidence: 8 High, 0 Moderate
+#>   polarity: 31 signed, 18 off-axis (curated 29, database 2, literature 4, heuristic 13, none 1)
+#>     8 row(s) need a decision - dmsa_polarity_review()
+# \donttest{
+## Needs network access: each gene is one HTTP call to the chosen resources.
 draft <- dmsa_polarity_fetch(sel, anchors = list("2" = c("CRH", "POMC")))
+#>   drafted 25/49
+#> no response from: go - those rows are unresolved rather than guessed
+#> 7 of 49 drafted with a sign; every row needs review before use
 utils::write.csv(draft, file.path(tempdir(), "polarity_draft.csv"),
                  row.names = FALSE)
-} # }
+# }
 ```

@@ -68,7 +68,10 @@ dmsa_outcome(
 
 - seed:
 
-  Optional integer.
+  Optional integer. An integer makes the draws reproducible and leaves
+  the session's random-number state unchanged; `NULL` draws from the
+  session's stream and advances it, as
+  [`sample()`](https://rdrr.io/r/base/sample.html) does.
 
 ## Value
 

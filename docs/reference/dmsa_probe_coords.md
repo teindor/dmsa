@@ -2,9 +2,9 @@
 
 Called with probe ids alone, reads them from
 [`cpgdirection::cpgd_cpg_positions()`](https://rdrr.io/pkg/cpgdirection/man/cpgd_cpg_positions.html) -
-the same package the `cpgdirection` calls `d` come from, so nothing new
-is installed. Given `file` or `url` instead, reads any delimited
-manifest with base R. No annotation packages either way.
+the package the direction calls `d` come from, which dmsa imports. Given
+`file` or `url` instead, reads any delimited manifest with base R. No
+annotation packages either way.
 
 ## Usage
 
@@ -40,8 +40,11 @@ dmsa_probe_coords(
 
 - cache:
 
-  Directory to keep the downloaded manifest in, so the download happens
-  once. Defaults to `tools::R_user_dir("dmsa", "cache")`.
+  Where to keep the downloaded manifest, so the download happens once.
+  `NULL` (default) uses a BiocFileCache in
+  `tools::R_user_dir("dmsa", "cache")` when BiocFileCache is installed,
+  and that directory as a plain folder otherwise. A directory given here
+  is used as a plain folder.
 
 - probe_col, chr_col, pos_col:
 
@@ -64,9 +67,19 @@ which needs none of this.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-co <- dmsa_probe_coords(my_probes)                    # via cpgdirection
-co <- dmsa_probe_coords(my_probes, file = "EPIC.hg38.manifest.tsv.gz")
-dmsa_write_coords(co)                                 # now a project asset
-} # }
+## from a manifest you already have (a three-probe stand-in here)
+f <- tempfile(fileext = ".tsv")
+utils::write.table(data.frame(probeID = c("cg00000029", "cg00000108",
+                                          "cg00000109"),
+                              CpG_chrm = c("chr16", "chr3", "chr3"),
+                              CpG_beg = c(53434200L, 37417715L, 172198247L)),
+                   f, sep = "\t", quote = FALSE, row.names = FALSE)
+dmsa_probe_coords(c("cg00000029", "cg00000109"), file = f)
+#> matched 2 of 2 probes from file2435121192a.tsv
+#>        probe chr       pos
+#> 1 cg00000029  16  53434201
+#> 2 cg00000109   3 172198248
+## dmsa_probe_coords(probes) alone reads the full EPIC v2 positions from
+## cpgdirection, with no file; url = "<manifest URL>" downloads a
+## published manifest once into a cache.
 ```

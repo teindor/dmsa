@@ -37,7 +37,7 @@ argued."><script type="application/ld+json">
 
     <a class="navbar-brand me-2" href="../index.html">dmsa</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.45</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,10 @@ argued."><script type="application/ld+json">
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dmsa.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/pipelines.html">One door in: from any preprocessing pipeline to DMSA</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -137,11 +141,22 @@ the alignment so its sign stays interpretable; <code>blind</code> is mean
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="va">al</span> <span class="op">&lt;-</span> <span class="fu"><a href="dmsa_align.html">dmsa_align</a></span><span class="op">(</span><span class="va">dir_table</span>, genes <span class="op">=</span> <span class="va">gene</span>, level <span class="op">=</span> <span class="st">"gene"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">S</span>  <span class="op">&lt;-</span> <span class="fu">dmsa_scores</span><span class="op">(</span><span class="va">M</span><span class="op">[</span>, <span class="va">probes</span><span class="op">]</span>, <span class="va">al</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">dat</span><span class="op">$</span><span class="va">oxytocin</span> <span class="op">&lt;-</span> <span class="va">S</span><span class="op">$</span><span class="va">aligned</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co">## a user direction table for one gene's six probes, aligned, then scored</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">dcall</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>cpg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"cg%08d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                    d <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                    p_plus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.9</span>, <span class="fl">0.1</span>, <span class="fl">0.8</span>, <span class="fl">0.2</span>, <span class="fl">0.15</span>, <span class="fl">0.85</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">al</span> <span class="op">&lt;-</span> <span class="fu"><a href="dmsa_align.html">dmsa_align</a></span><span class="op">(</span><span class="va">dcall</span>, genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"G1"</span>, <span class="fl">6</span><span class="op">)</span>, level <span class="op">=</span> <span class="st">"gene"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">M</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">40</span> <span class="op">*</span> <span class="fl">6</span><span class="op">)</span>, <span class="fl">40</span>, <span class="fl">6</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="va">dcall</span><span class="op">$</span><span class="va">cpg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">S</span> <span class="op">&lt;-</span> <span class="fu">dmsa_scores</span><span class="op">(</span><span class="va">M</span>, <span class="va">al</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">S</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      aligned       mean        pc1       blind</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.5637393 -0.5340472 -0.2478580 -1.18723250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.4628753  0.8473160 -0.7537803 -0.12352364</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.2261027  1.2147666  0.1879505  0.42789725</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.8085212  0.3179587 -0.9475496  0.32658096</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  0.2186787 -0.9662468  0.1423147  0.01424317</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.3938294  1.3881452 -1.5223115  1.81480723</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

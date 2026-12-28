@@ -61,7 +61,8 @@ dmsa_gate(
 
 - block:
 
-  Permutation block labels (family/cluster id), one per row.
+  Permutation blocks: a column name of `data` (or several, combined by
+  interaction), or per-row labels (family/cluster id).
 
 - alpha:
 
@@ -78,19 +79,21 @@ dmsa_gate(
 
 - gate:
 
-  Logical. If `TRUE` (default) a level is entered only after the level
-  above it has produced a surviving unit, which is the level-local
-  cascade; if `FALSE` every declared level is tested independently.
+  Which arm(s) to run: `"both"` (default), `"sparse"` (survivors descend
+  one unit at a time), or `"dense"` (a surviving family descends whole).
 
 - sparse_reach:
 
-  Integer. Maximum number of units carried forward from a level into the
-  level below it, used to keep a wide family from expanding the cascade
-  without bound.
+  How far a sparse survivor reaches down the hierarchy: `"children"`
+  (default) descends one level; a level name (e.g. `"probe"`) descends
+  straight to that level.
 
 - seed:
 
-  Optional integer.
+  Optional integer. An integer makes the draws reproducible and leaves
+  the session's random-number state unchanged; `NULL` draws from the
+  session's stream and advances it, as
+  [`sample()`](https://rdrr.io/r/base/sample.html) does.
 
 ## Value
 

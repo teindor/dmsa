@@ -49,7 +49,7 @@
 
     <a class="navbar-brand me-2" href="index.html">dmsa</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.45</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,6 +60,12 @@
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="articles/dmsa.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
+<li><a class="dropdown-item" href="articles/pipelines.html">One door in: from any preprocessing pipeline to DMSA</a></li>
+  </ul>
+</li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
@@ -81,6 +87,7 @@
 
 <p><strong>DMSA asks a directional question of a set of CpG probes: does this gene’s — or this biological system’s — methylation move in the direction that raises or lowers its expression?</strong> It then names the gene responsible while paying the multiplicity toll, and it computes each unit’s answer from that unit’s own probes alone.</p>
 <p>That last property is not incidental. Most set-based methylation engines compute a unit’s p-value partly from the other probes the analyst happened to load, so the same finding moves when the analysis set changes — a failure mode we name and measure as <strong>p-dancing</strong> (<code><a href="reference/dmsa_pdance.html">dmsa_pdance()</a></code>). DMSA’s unit statistics are invariant to it.</p>
+<p><strong>Watch:</strong> <a href="https://youtu.be/zxAR8uCfQrw" class="external-link">DMSA in 88 seconds, a narrated walkthrough</a> (YouTube).</p>
 <hr>
 <div class="section level2">
 <h2 id="what-dmsa-does">What DMSA does<a class="anchor" aria-label="anchor" href="#what-dmsa-does"></a>
@@ -101,17 +108,50 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<p>DMSA needs <strong>R 4.6.0 or later and Bioconductor 3.24 or later</strong>. <code>dmsa</code> itself declares R (&gt;= 4.3.0), but it imports the companion package <code>cpgdirection</code>, which supplies the pair-level direction calls, and <code>cpgdirection</code> and its data package <code>cpgdirectionData</code> require R (&gt;= 4.6.0). The direction data come from ExperimentHub, which does not serve them to Bioconductor 3.23: an installation still on 3.23 installs the packages but finds no data. <code><a href="https://bioconductor.github.io/BiocManager/reference/version.html" class="external-link">BiocManager::version()</a></code> shows which one you have, and <code>BiocManager::install(version = "3.24")</code> moves a 3.23 installation up. Until the three packages are released on Bioconductor, install them from GitHub in this order:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"teindor/dmsa"</span><span class="op">)</span></span></code></pre></div>
-<p>To install the exact version used for every number in the manuscript:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"BiocManager"</span>, <span class="st">"remotes"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"teindor/cpgdirectionData"</span><span class="op">)</span></span>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"teindor/cpgdirection"</span><span class="op">)</span></span>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"teindor/dmsa"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>To install one fixed release rather than the current code, name its tag:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"teindor/dmsa@v1.20.2"</span><span class="op">)</span></span></code></pre></div>
-<p>Or from the archived tarball on Zenodo:</p>
+<code class="sourceCode R"><span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"teindor/dmsa@v0.99.44"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>Each release is also archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.22023957" class="external-link">10.5281/zenodo.22023957</a>, all versions).</p>
+<p>The other imports (<code>data.table</code>, <code>SummarizedExperiment</code>, <code>withr</code>) are installed with the package. <code>gt</code>, <code>lme4</code>, <code>lmerTest</code>, <code>MASS</code>, <code>nnet</code> and the <code>Gviz</code> stack are optional and used only where noted.</p>
+<p><strong>Direction calls ship with the package.</strong> Hand <code><a href="reference/dmsa_align.html">dmsa_align()</a></code> a plain vector of CpG identifiers and it takes both the direction calls and the probe-to-gene mapping from a bundled map, so nothing has to be obtained first. Two layers are bundled — <code>"blood"</code> and <code>"epithelium"</code> — because direction is tissue-specific: of the probe-gene pairs both layers call, about a third disagree in sign, and each layer calls genes the other declines to call. Choose by what the sample is made of (adult saliva is ~82% immune → blood; neonatal buccal is .89–1.00 epithelial → epithelium). <code><a href="reference/dmsa_directions.html">dmsa_directions()</a></code> shows what a layer knows before you commit. Every alignment records which map and version produced it.</p>
+<p>Supplying your own table still works — any data.frame with <code>d</code> and <code>p_plus</code>. The companion package <a href="https://github.com/teindor/cpgdirection" class="external-link"><code>cpgdirection</code></a> (<a href="https://doi.org/10.5281/zenodo.22024185" class="external-link">10.5281/zenodo.22024185</a>) remains the complete resource: 3.3 million CpG-gene pairs, the further tissues, the brain bridge and the SMR causal layer.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="your-first-analysis-in-five-minutes">Your first analysis in five minutes<a class="anchor" aria-label="anchor" href="#your-first-analysis-in-five-minutes"></a>
+</h2>
+<p>One paste, simulated data, nothing to download. A gene has twelve probes; six are predicted to raise expression when methylated and six to lower it, so on the methylation scale they cancel.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"dmsa_1.20.2.tar.gz"</span>, repos <span class="op">=</span> <span class="cn">NULL</span>, type <span class="op">=</span> <span class="st">"source"</span><span class="op">)</span></span></code></pre></div>
-<p>Everything DMSA needs is base R plus <code>stats</code> and <code>data.table</code>. Direction calls (<code>d</code>, <code>p_plus</code>) can come from any table with those columns; the companion package <a href="https://github.com/teindor/cpgdirection" class="external-link"><code>cpgdirection</code></a> (<a href="https://doi.org/10.5281/zenodo.22024185" class="external-link">10.5281/zenodo.22024185</a>) supplies them for 3.1 million CpG-gene pairs and is optional. <code>gt</code>, <code>lme4</code>, <code>lmerTest</code>, <code>MASS</code>, <code>nnet</code> and the <code>Gviz</code> stack are optional and used only where noted.</p>
-<p>Start with <code><a href="articles/dmsa.html">vignette("dmsa")</a></code> — a complete worked analysis in which a direction-blind test reads null and DMSA recovers the signal from the same data.</p>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/teindor/dmsa" class="external-link">dmsa</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300L</span>                      <span class="co"># participants</span></span>
+<span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fl">12L</span>                       <span class="co"># probes in the gene</span></span>
+<span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>                  <span class="co"># the latent process the gene tracks</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">K</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">M</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">j</span><span class="op">)</span> <span class="va">d</span><span class="op">[</span><span class="va">j</span><span class="op">]</span> <span class="op">*</span> <span class="fl">0.55</span> <span class="op">*</span> <span class="va">f</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="fl">0.55</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">M</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"cg%04d"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fl">0.35</span> <span class="op">*</span> <span class="va">f</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, cv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Direction-blind: average the probes, test the average</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="va">M</span><span class="op">)</span> <span class="op">~</span> <span class="va">y</span> <span class="op">+</span> <span class="va">cv</span>, data <span class="op">=</span> <span class="va">dat</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">coefficients</span><span class="op">[</span><span class="st">"y"</span>, <span class="op">]</span></span>
+<span></span>
+<span><span class="co"># DMSA: align each probe to its predicted expression direction, then test</span></span>
+<span><span class="va">direction</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>cpg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">M</span><span class="op">)</span>, d <span class="op">=</span> <span class="va">d</span>,</span>
+<span>                        p_plus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">d</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="fl">0.9</span>, <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">al</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/dmsa_align.html">dmsa_align</a></span><span class="op">(</span><span class="va">direction</span>, genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"GENE1"</span>, <span class="va">K</span><span class="op">)</span>, level <span class="op">=</span> <span class="st">"gene"</span><span class="op">)</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/dmsa_triangulate.html">dmsa_triangulate</a></span><span class="op">(</span>M <span class="op">=</span> <span class="va">M</span>, data <span class="op">=</span> <span class="va">dat</span>, rhs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"y"</span>, <span class="st">"cv"</span><span class="op">)</span>, term <span class="op">=</span> <span class="st">"y"</span>,</span>
+<span>                        units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"GENE1"</span>, <span class="va">K</span><span class="op">)</span>, alignment <span class="op">=</span> <span class="va">al</span>,</span>
+<span>                        B <span class="op">=</span> <span class="fl">499</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">res</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"unit"</span>, <span class="st">"n_probes"</span>, <span class="st">"concordance"</span>, <span class="st">"direction"</span>,</span>
+<span>        <span class="st">"p_coherence"</span>, <span class="st">"p_composite"</span>, <span class="st">"p_omnibus"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>The direction-blind estimate sits near zero; the aligned test recovers the signal from the same data. <code><a href="articles/dmsa.html">vignette("dmsa")</a></code> walks through this example step by step, and <code><a href="articles/pipelines.html">vignette("pipelines")</a></code> starts from minfi, sesame, ChAMP, meffil and ewastools output (<code><a href="reference/dmsa_import.html">dmsa_import()</a></code>).</p>
 <hr>
 </div>
 <div class="section level2">
@@ -122,13 +162,13 @@
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/teindor/dmsa" class="external-link">dmsa</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">frame</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/dmsa_frame.html">dmsa_frame</a></span><span class="op">(</span></span>
-<span>  data      <span class="op">=</span> <span class="va">dat</span>,                       <span class="co"># participants × (outcomes, covariates)</span></span>
-<span>  M         <span class="op">=</span> <span class="va">meth</span>,                      <span class="co"># participants × probes</span></span>
-<span>  systems   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hpa"</span>, <span class="st">"oxytocin"</span><span class="op">)</span>,      <span class="co"># short names; see dmsa_systems()</span></span>
-<span>  module    <span class="op">=</span> <span class="cn">TRUE</span>,                      <span class="co"># system &gt; module &gt; gene &gt; probe</span></span>
-<span>  outcome   <span class="op">=</span> <span class="st">"attachment_anxiety"</span>,</span>
-<span>  covariates <span class="op">=</span> <span class="st">"contract"</span>,               <span class="co"># sex, age, cell fractions, ctrlSVs, chip</span></span>
-<span>  B         <span class="op">=</span> <span class="fl">1999</span></span>
+<span>  data        <span class="op">=</span> <span class="va">dat</span>,                     <span class="co"># participants × (outcomes, covariates)</span></span>
+<span>  methylation <span class="op">=</span> <span class="va">meth</span>,                    <span class="co"># participants × probes</span></span>
+<span>  systems     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hpa"</span>, <span class="st">"oxytocin"</span><span class="op">)</span>,    <span class="co"># short names; see dmsa_systems()</span></span>
+<span>  module      <span class="op">=</span> <span class="cn">TRUE</span>,                    <span class="co"># system &gt; module &gt; gene &gt; probe</span></span>
+<span>  outcomes    <span class="op">=</span> <span class="st">"attachment_anxiety"</span>,</span>
+<span>  covariates  <span class="op">=</span> <span class="st">"contract"</span>,              <span class="co"># sex, age, cell fractions, ctrlSVs, chip</span></span>
+<span>  B           <span class="op">=</span> <span class="fl">1999</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">frame</span>                                    <span class="co"># prints the design + every autofix applied</span></span>
@@ -220,10 +260,6 @@
 <td>set-selection sensitivity — engine-agnostic p-dancing diagnostic</td>
 </tr>
 <tr>
-<td><code><a href="reference/dmsa_pdance.html">dmsa_pdance()</a></code></td>
-<td>set-selection sensitivity — engine-agnostic p-dancing diagnostic</td>
-</tr>
-<tr>
 <td><code><a href="reference/dmsa_scores.html">dmsa_scores()</a></code></td>
 <td>aligned unit scores without inference</td>
 </tr>
@@ -234,6 +270,10 @@
 <tr>
 <td><code><a href="reference/dmsa_tree.html">dmsa_tree()</a></code></td>
 <td>the level-local cascade on its own</td>
+</tr>
+<tr>
+<td><code><a href="reference/dmsa_directions.html">dmsa_directions()</a></code></td>
+<td>the bundled direction calls, by tissue layer</td>
 </tr>
 <tr>
 <td><code><a href="reference/dmsa_reference_csv.html">dmsa_reference_csv()</a></code></td>
@@ -277,7 +317,7 @@
 </tr>
 </tbody>
 </table>
-<p>Run <code><a href="https://teindor.github.io/dmsa/reference">help(package = "dmsa")</a></code> for the full index (59 exported functions).</p>
+<p>Run <code><a href="https://teindor.github.io/dmsa/reference">help(package = "dmsa")</a></code> for the full index (83 exported functions).</p>
 <hr>
 </div>
 <div class="section level2">
@@ -300,7 +340,7 @@
 <blockquote>
 <p>Ein-Dor, T. (2026). <em>dmsa: Directional Methylation Set Analysis</em>. Zenodo. <a href="https://doi.org/10.5281/zenodo.22023957" class="external-link uri">https://doi.org/10.5281/zenodo.22023957</a></p>
 </blockquote>
-<p>That is the <strong>concept DOI</strong>: it always resolves to the current release, so a citation made through it does not go stale. To pin one release, v1.20.2 is <a href="https://doi.org/10.5281/zenodo.22042907" class="external-link">10.5281/zenodo.22042907</a>.</p>
+<p>That is the <strong>concept DOI</strong>: it always resolves to the current release, so a citation made through it does not go stale. Each release also has a DOI of its own, listed on that Zenodo record.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -344,7 +384,7 @@
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
 <li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a></li>
-<li><a href="https://cran.r-project.org/" class="external-link"><img src="https://img.shields.io/badge/R-%3E%3D4.0-blue.svg" alt="R &gt;= 4.0"></a></li>
+<li><a href="https://cran.r-project.org/" class="external-link"><img src="https://img.shields.io/badge/R-%3E%3D4.6.0-blue.svg" alt="R &gt;= 4.6.0"></a></li>
 </ul>
 </div>
 

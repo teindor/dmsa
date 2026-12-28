@@ -81,9 +81,20 @@ for the upper-level model.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-al <- dmsa_align(dir_table, genes = gene, level = "gene")
-S  <- dmsa_scores(M[, probes], al)
-dat$oxytocin <- S$aligned
-} # }
+## a user direction table for one gene's six probes, aligned, then scored
+set.seed(1)
+dcall <- data.frame(cpg = sprintf("cg%08d", 1:6),
+                    d = c(1, -1, 1, -1, -1, 1),
+                    p_plus = c(0.9, 0.1, 0.8, 0.2, 0.15, 0.85))
+al <- dmsa_align(dcall, genes = rep("G1", 6), level = "gene")
+M <- matrix(rnorm(40 * 6), 40, 6, dimnames = list(NULL, dcall$cpg))
+S <- dmsa_scores(M, al)
+head(S)
+#>      aligned       mean        pc1       blind
+#> 1 -0.5637393 -0.5340472 -0.2478580 -1.18723250
+#> 2  0.4628753  0.8473160 -0.7537803 -0.12352364
+#> 3 -0.2261027  1.2147666  0.1879505  0.42789725
+#> 4 -0.8085212  0.3179587 -0.9475496  0.32658096
+#> 5  0.2186787 -0.9662468  0.1423147  0.01424317
+#> 6 -0.3938294  1.3881452 -1.5223115  1.81480723
 ```

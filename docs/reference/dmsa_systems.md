@@ -32,7 +32,6 @@ module/gene/CpG counts. Printed as a table.
 ## Examples
 
 ``` r
-# \donttest{
 dmsa_systems()             # all 30
 #>    system_id    system_short                                        system
 #> 1          1        oxytocin                  Oxytocin, vasopressin & CICR
@@ -103,5 +102,4 @@ dmsa_systems("stress|hpa") # search
 #>    n_genes n_cpgs
 #> 2       49    538
 #> 29      30    316
-# }
 ```

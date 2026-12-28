@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dmsa</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.45</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,6 +41,10 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dmsa.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/pipelines.html">One door in: from any preprocessing pipeline to DMSA</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -138,12 +142,12 @@ outermost first (e.g. system, module, gene, probe).</p></dd>
 
 
 <dt id="arg-family-correction">family_correction<a class="anchor" aria-label="anchor" href="#arg-family-correction"></a></dt>
-<dd><p>Character. Family-wise correction applied inside each level-local family: <code>"maxT"</code> (default) Westfall-Young step-down on the strength scale, or <code>"minP"</code> step-down on marginal p-values. The choice is consequential and should be fixed in advance; see the package vignette and <code>REPRODUCE.md</code>.
-sparse arm may look straight at.</p></dd>
+<dd><p>Character. Family-wise correction applied inside each level-local family: <code>"maxT"</code> (default) Westfall-Young step-down on the strength scale, or <code>"minP"</code> step-down on marginal p-values. The choice is consequential and should be fixed in advance; see the package vignette and <code>REPRODUCE.md</code>.</p></dd>
 
 
 <dt id="arg-sparse-reach">sparse_reach<a class="anchor" aria-label="anchor" href="#arg-sparse-reach"></a></dt>
-<dd><p><code>"children"</code> or the name of a deeper level a unit's</p></dd>
+<dd><p><code>"children"</code> or the name of a deeper level a unit's
+sparse arm may look straight at.</p></dd>
 
 </dl></div>
     <div class="section level2">

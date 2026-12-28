@@ -35,7 +35,7 @@ the analysis at hand; everything else is fixed by the build."><script type="appl
 
     <a class="navbar-brand me-2" href="../index.html">dmsa</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.45</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,6 +45,10 @@ the analysis at hand; everything else is fixed by the build."><script type="appl
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dmsa.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/pipelines.html">One door in: from any preprocessing pipeline to DMSA</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -112,6 +116,7 @@ returned object so it shows up in print and cannot be silent.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fixed       sex_c, age_at_array_T1, Epi_T1, Fib_T1, ctrlSV3_T1, ctrlSV5_T1 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   random      (1|chip_T1) + (1|cID) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   exchange    cID </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape      id = ID, declared wide (one row per participant)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   never       ctrlSV1_T1, ctrlSV2_T1, ctrlSV4_T1, plate_T1, submission_T1, submission_kit_T1, chip_row_T1 </span>
 <span class="r-in"><span><span class="co"># builds 2 and 3 are longitudinal: the contract asks for the time interaction</span></span></span>
 <span class="r-in"><span><span class="fu">alpha_design</span><span class="op">(</span><span class="fl">2</span>, focal <span class="op">=</span> <span class="st">"time:BSI_Total_c"</span><span class="op">)</span></span></span>
@@ -120,6 +125,7 @@ returned object so it shows up in print and cannot be silent.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fixed       sex_c, Epi_array, Fib_array, ctrlSV5_array </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   random      (1|ID) + (1|cID) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   exchange    cID </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shape      id = ID, declared long (repeated rows per participant)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   never       submission_array, plate_array, chip_array, ctrlSV1_array, ctrlSV2_array, ctrlSV3_array, ctrlSV4_array, age_at_array_array, chip_row_array </span>
 <span class="r-in"><span><span class="co"># a deviation from the contract is recorded on the object, never silent</span></span></span>
 <span class="r-in"><span><span class="fu">alpha_design</span><span class="op">(</span><span class="fl">1</span>, focal <span class="op">=</span> <span class="st">"IC_T1_c"</span>, drop <span class="op">=</span> <span class="st">"Epi_T1"</span><span class="op">)</span><span class="op">$</span><span class="va">dropped</span></span></span>

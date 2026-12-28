@@ -1,22 +1,98 @@
-# Run a declared frame and deliver figures, tables and a summary
+# Deliver a DMSA analysis: figures, tables and summary.md
 
-Call 2 of the two-call interface. Runs each requested level x outcome
-with the locked statistics, applies correction ONLY within level-local
-families, runs the always-on brain-bridge post-hoc on surviving probes,
-and writes everything under `frame$outdir`.
+The second call of the two-call interface. Handed a `dmsa_frame` it runs
+the frame and writes the report. Handed the result of one of the
+structural methods -
+[`dmsa_mediate`](https://teindor.github.io/dmsa/reference/dmsa_mediate.md),
+[`dmsa_modmed`](https://teindor.github.io/dmsa/reference/dmsa_modmed.md),
+[`dmsa_transmit`](https://teindor.github.io/dmsa/reference/dmsa_transmit.md),
+[`dmsa_concordance`](https://teindor.github.io/dmsa/reference/dmsa_concordance.md) -
+it writes the same three things for that result: `tables/` (csv, html
+and, with gt, docx), `figures/` and `summary.md`, which opens with the
+call that produced them. Nothing is recomputed: every number written is
+one the method already estimated. For a binary outcome
+(`outcome_type = "binary"`) the report adds the table `outcome` (event,
+counts, prevalence, fitted risks outside 0 to 1), marks the scale of
+every path in `paths`, and says in the summary that the paths into the
+outcome are risk differences.
 
 ## Usage
 
 ``` r
-dmsa_report(frame, progress = NULL, beep = NULL)
+dmsa_report(frame, ...)
+
+# S3 method for class 'dmsa_modmed'
+dmsa_report(
+  frame,
+  outdir = ".",
+  overwrite = FALSE,
+  plot_type = c("png", "pdf"),
+  table_type = c("docx", "html", "rtf"),
+  palette = "viridis",
+  ...
+)
+
+# S3 method for class 'dmsa_mediate'
+dmsa_report(
+  frame,
+  outdir = ".",
+  overwrite = FALSE,
+  plot_type = c("png", "pdf"),
+  table_type = c("docx", "html", "rtf"),
+  palette = "viridis",
+  ...
+)
+
+# S3 method for class 'dmsa_transmit'
+dmsa_report(
+  frame,
+  outdir = ".",
+  overwrite = FALSE,
+  plot_type = c("png", "pdf"),
+  table_type = c("docx", "html", "rtf"),
+  palette = "viridis",
+  ...
+)
+
+# S3 method for class 'dmsa_concordance'
+dmsa_report(
+  frame,
+  outdir = ".",
+  overwrite = FALSE,
+  plot_type = c("png", "pdf"),
+  table_type = c("docx", "html", "rtf"),
+  palette = "viridis",
+  ...
+)
+
+# S3 method for class 'dmsa_frame'
+dmsa_report(frame, progress = NULL, beep = NULL, overwrite = FALSE, ...)
 ```
 
 ## Arguments
 
 - frame:
 
-  a
-  [`dmsa_frame`](https://teindor.github.io/dmsa/reference/dmsa_frame.md).
+  A `dmsa_frame`, or the result of a structural method.
+
+- ...:
+
+  Passed to the method.
+
+- outdir:
+
+  Where to write (methods only; the frame carries its own `outdir`).
+  Refuses to overwrite an existing report unless `overwrite = TRUE`.
+
+- overwrite:
+
+  Replace an existing report in \`outdir\`? Default FALSE: a directory
+  that already holds DMSA output is refused rather than silently
+  overwritten.
+
+- plot_type, table_type, palette:
+
+  Output options for the method reports (the frame supplies its own).
 
 - progress:
 
@@ -31,8 +107,16 @@ dmsa_report(frame, progress = NULL, beep = NULL)
 
 ## Value
 
-object of class `dmsa_report`: file paths and result tables, invisibly
-printable.
+For a frame, the report object it has always returned; for a structural
+result, an invisible list of what was written.
+
+## Details
+
+For a `dmsa_frame` this is call 2 of the two-call interface: it runs
+each requested level x outcome with the locked statistics, applies
+correction ONLY within level-local families, runs the always-on
+brain-bridge post-hoc on surviving probes, and writes everything under
+`frame$outdir`.
 
 ## Examples
 
@@ -52,14 +136,18 @@ for (i in 1:4)
 fr <- dmsa_frame(dat, map = map, outcome = "anx", covariates = "cov1",
                  B = 49, seed = 1, outdir = tempfile(),
                  plots = FALSE, tables = FALSE)
+#> dmsa_frame(): no exchangeability blocks declared (blocks = NULL) - the permutation null treats every row as independent. Make sure this is intended: if any participant contributes more than one row (couples, family members, repeated measures), pass blocks = "<id column>"; if every row is a different person, nothing to do.
 r <- dmsa_report(fr)
-#> no curated polarity entries match the chosen systems - system-level scores weight every gene +1
+#> system level SKIPPED: no polarity entry in the active reference matches the chosen systems.
+#>   A system score needs each gene's sign against the system's activation tone.
+#>   Weighting every gene +1 would report a purely activating system whatever the biology says, so it is not done.
+#>   Gene and probe levels are unaffected. Supply polarity with your reference to enable the system level.
 #> DMSA report written to:
-#>   /private/var/folders/yd/5vhpvlls31x18db51sk7y_zh0000gn/T/RtmpUh53Rl/file76644af1a038
+#>   /private/var/folders/yd/5vhpvlls31x18db51sk7y_zh0000gn/T/RtmpE5L2NN/file24357516d8b9
 #>   0 figure(s), 0 table(s), summary.md
+#>   1 report component(s) failed or fell back - see tables/qc_report.csv and the 'Report QC' section of summary.md (the analysis itself is unaffected)
 r$results[, c("level", "unit", "n_probes", "p_omnibus")]
-#>               level     unit n_probes  p_omnibus
-#> anx system   system HPA axis        4 0.02000000
-#> anx gene 1.2   gene    NR3C1        2 0.02000000
-#> anx gene 1.1   gene    FKBP5        2 0.02400506
+#>              level  unit n_probes p_omnibus
+#> anx gene 1.1  gene FKBP5        2      0.02
+#> anx gene 1.2  gene NR3C1        2      0.02
 ```

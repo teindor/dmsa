@@ -28,11 +28,11 @@ The paths written, invisibly.
 ``` r
 p <- tempfile(fileext = ".csv")
 dmsa_sets_template(p)
-#> wrote /var/folders/yd/5vhpvlls31x18db51sk7y_zh0000gn/T//RtmpUh53Rl/file76642f7a5b11.csv and /var/folders/yd/5vhpvlls31x18db51sk7y_zh0000gn/T//RtmpUh53Rl/file76642f7a5b11.md
+#> wrote /var/folders/yd/5vhpvlls31x18db51sk7y_zh0000gn/T//RtmpE5L2NN/file24356b598e9d.csv and /var/folders/yd/5vhpvlls31x18db51sk7y_zh0000gn/T//RtmpE5L2NN/file24356b598e9d.md
 
 ## the .md alongside it states the rules the validator enforces
 basename(c(p, sub("\\.csv$", ".md", p)))
-#> [1] "file76642f7a5b11.csv" "file76642f7a5b11.md" 
+#> [1] "file24356b598e9d.csv" "file24356b598e9d.md" 
 utils::read.csv(p)[, c("system_short", "module_id", "gene", "cpg")]
 #>   system_short module_id  gene        cpg
 #> 1          hpa       1.1 NR3C1 cg01234567

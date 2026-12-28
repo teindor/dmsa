@@ -153,9 +153,9 @@ Two things replace the simulation above:
 - **Direction calls.** `d` and `p_plus` come from a curated
   methylation-to-expression map. The companion package `cpgdirection`
   (<https://github.com/teindor/cpgdirection>, archived at
-  <https://doi.org/10.5281/zenodo.22024185>) supplies them for 3.1
-  million CpG-gene pairs across four evidence classes, but any table
-  with the same three columns works. `dmsa` does not require it.
+  <https://doi.org/10.5281/zenodo.22024185>) supplies them for 3.3
+  million CpG-gene pairs across four evidence classes, and `dmsa`
+  imports it; any table with the same three columns works as well.
 - **The two-call interface.**
   [`dmsa_frame()`](https://teindor.github.io/dmsa/reference/dmsa_frame.md)
   declares the design once — outcome, covariates, permutation blocks,
@@ -172,14 +172,14 @@ Two things replace the simulation above:
 sessionInfo()
 #> R version 4.6.1 (2026-06-24)
 #> Platform: aarch64-apple-darwin23
-#> Running under: macOS Tahoe 26.5.2
+#> Running under: macOS Golden Gate 27.2.1
 #> 
 #> Matrix products: default
 #> BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
 #> LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
 #> 
 #> locale:
-#> [1] he_IL.UTF-8/he_IL.UTF-8/he_IL.UTF-8/C/he_IL.UTF-8/he_IL.UTF-8
+#> [1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
 #> 
 #> time zone: Asia/Jerusalem
 #> tzcode source: internal
@@ -188,14 +188,17 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] dmsa_0.99.2
+#> [1] dmsa_0.99.45
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    
-#>  [5] xfun_0.60         cachem_1.1.0      knitr_1.51        htmltools_0.5.9  
-#>  [9] rmarkdown_2.31    lifecycle_1.0.5   cli_3.6.6         sass_0.4.10      
-#> [13] pkgdown_2.2.1     textshaping_1.0.5 jquerylib_0.1.4   systemfonts_1.3.2
-#> [17] compiler_4.6.1    tools_4.6.1       ragg_1.5.2        bslib_0.12.0     
-#> [21] evaluate_1.0.5    yaml_2.3.12       otel_0.2.0        jsonlite_2.0.0   
-#> [25] rlang_1.3.0       fs_2.1.0          htmlwidgets_1.6.4
+#>  [1] cli_3.6.6           knitr_1.52          rlang_1.3.0        
+#>  [4] xfun_0.64           otel_0.3.0          textshaping_1.1.0  
+#>  [7] jsonlite_2.0.0      data.table_1.18.6.1 htmltools_0.5.9    
+#> [10] ragg_1.6.0          sass_0.5.0          rmarkdown_2.32     
+#> [13] evaluate_1.0.5      jquerylib_0.1.4     fastmap_1.2.0      
+#> [16] yaml_2.3.12         lifecycle_1.0.5     compiler_4.6.1     
+#> [19] fs_2.1.0            htmlwidgets_1.6.4   systemfonts_1.3.6  
+#> [22] cpgdirection_1.1.0  digest_0.6.39       R6_2.6.1           
+#> [25] bslib_0.12.0        tools_4.6.1         withr_3.0.3        
+#> [28] pkgdown_2.2.1       cachem_1.1.0        desc_1.4.3
 ```

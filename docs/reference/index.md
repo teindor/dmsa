@@ -7,10 +7,16 @@ Declare the design once, run it once.
 - [`dmsa_frame()`](https://teindor.github.io/dmsa/reference/dmsa_frame.md)
   : Declare a DMSA analysis frame
 - [`dmsa_report()`](https://teindor.github.io/dmsa/reference/dmsa_report.md)
-  : Run a declared frame and deliver figures, tables and a summary
+  : Deliver a DMSA analysis: figures, tables and summary.md
 - [`dmsa_report_panels()`](https://teindor.github.io/dmsa/reference/dmsa_report_panels.md)
   : Build the whole report: panel 1 once, panels 2 and 3 per firing
   system
+- [`dmsa_contract()`](https://teindor.github.io/dmsa/reference/dmsa_contract.md)
+  : Declare one frame's analysis contract
+- [`dmsa_coverage()`](https://teindor.github.io/dmsa/reference/dmsa_coverage.md)
+  : Coverage report: the reference vs the testable data
+- [`dmsa_save_analysis_set()`](https://teindor.github.io/dmsa/reference/dmsa_save_analysis_set.md)
+  : Save the probes a frame actually analyses, annotated, as a CSV
 
 ## Bioconductor interoperability
 
@@ -18,6 +24,15 @@ Working from a SummarizedExperiment.
 
 - [`dmsa_se()`](https://teindor.github.io/dmsa/reference/dmsa_se.md) :
   Split a SummarizedExperiment into the pieces DMSA tests
+
+## Importing data
+
+Starting from a preprocessing pipeline’s output.
+
+- [`dmsa_import()`](https://teindor.github.io/dmsa/reference/dmsa_import.md)
+  : Import a preprocessing pipeline's result for DMSA
+- [`dmsa_cpg_columns()`](https://teindor.github.io/dmsa/reference/dmsa_cpg_columns.md)
+  : Select CpG measurement columns by name pattern
 
 ## Alignment and testing
 
@@ -98,11 +113,13 @@ The directional chain and the three lenses.
   : Module-level evidence and citations for a cascade, selection or
   frame
 - [`alpha_polarity()`](https://teindor.github.io/dmsa/reference/alpha_polarity.md)
-  : Alpha panel gene -\> system-activation polarity (bundled, DRAFT)
+  : Alpha panel gene -\> system-activation polarity (bundled)
 - [`alpha_gene_systems()`](https://teindor.github.io/dmsa/reference/alpha_gene_systems.md)
   : Alpha panel gene -\> system map (bundled)
 - [`alpha_reference()`](https://teindor.github.io/dmsa/reference/alpha_reference.md)
-  : The bundled Project Alpha tables as a reference bundle
+  : The bundled Project Alpha biological reference
+- [`alpha_reference_check()`](https://teindor.github.io/dmsa/reference/alpha_reference_check.md)
+  : Integrity of the bundled Alpha biological reference
 - [`alpha_design()`](https://teindor.github.io/dmsa/reference/alpha_design.md)
   : Project Alpha build contracts
 
@@ -122,7 +139,7 @@ The directional chain and the three lenses.
 - [`dmsa_moderate()`](https://teindor.github.io/dmsa/reference/dmsa_moderate.md)
   : Moderated DMSA (mDMSA)
 - [`dmsa_change()`](https://teindor.github.io/dmsa/reference/dmsa_change.md)
-  : Two-wave change-score DMSA: time x methylation x factor
+  : Two-wave change-score DMSA on a common longitudinal scale
 - [`dmsa_outcome()`](https://teindor.github.io/dmsa/reference/dmsa_outcome.md)
   : Test an aligned tone score against a non-Gaussian outcome
 - [`dmsa_contrasts()`](https://teindor.github.io/dmsa/reference/dmsa_contrasts.md)
@@ -137,6 +154,41 @@ The directional chain and the three lenses.
   correction
 - [`dmsa_balance()`](https://teindor.github.io/dmsa/reference/dmsa_balance.md)
   : Per-system coverage and polarity balance
+
+## Path models
+
+Mediation, moderated mediation, transmission and concordance.
+
+- [`dmsa_mediate()`](https://teindor.github.io/dmsa/reference/dmsa_mediate.md)
+  : Latent moderated mediation over DMSA system tones
+- [`dmsa_modmed()`](https://teindor.github.io/dmsa/reference/dmsa_modmed.md)
+  : General moderated mediation over observed and latent roles
+- [`dmsa_transmit()`](https://teindor.github.io/dmsa/reference/dmsa_transmit.md)
+  : Parent-to-child transmission at every level of the hierarchy
+- [`dmsa_concordance()`](https://teindor.github.io/dmsa/reference/dmsa_concordance.md)
+  : Dyadic concordance at every level of the hierarchy, and what it
+  predicts
+
+## Power and sample size
+
+- [`dmsa_power_modmed()`](https://teindor.github.io/dmsa/reference/dmsa_power_modmed.md)
+  : Power for moderated mediation (and plain mediation) through the
+  package estimator
+- [`dmsa_n_modmed()`](https://teindor.github.io/dmsa/reference/dmsa_n_modmed.md)
+  : Sample size for a target power of the moderated-mediation index (or
+  any estimand)
+- [`dmsa_power_slope()`](https://teindor.github.io/dmsa/reference/dmsa_power_slope.md)
+  [`dmsa_n_slope()`](https://teindor.github.io/dmsa/reference/dmsa_power_slope.md)
+  : Power and sample size for a single (partial) slope between
+  error-prone scores
+- [`dmsa_power_transmit()`](https://teindor.github.io/dmsa/reference/dmsa_power_transmit.md)
+  : Power for the parent-to-child paired slope at one level of the
+  hierarchy
+- [`dmsa_power_concordance()`](https://teindor.github.io/dmsa/reference/dmsa_power_concordance.md)
+  [`dmsa_power_exposure()`](https://teindor.github.io/dmsa/reference/dmsa_power_concordance.md)
+  [`dmsa_power_surface()`](https://teindor.github.io/dmsa/reference/dmsa_power_concordance.md)
+  : Power for dyadic concordance at one level, its outcome surface and
+  its exposure form
 
 ## Multiplicity
 

@@ -58,7 +58,6 @@ An object of class `dmsa_selection`.
 ## Examples
 
 ``` r
-# \donttest{
 sel <- dmsa_select(systems = c("hpa", "oxytocin"))
 sel
 #> dmsa selection from: Project Alpha 2026c (module-audited) 
@@ -77,5 +76,4 @@ dmsa_select(systems = "hpa", modules = c("2.6", "2.8"))
 #>   module evidence: 2 High, 0 Moderate
 #>   polarity: 14 signed, 5 off-axis (curated 11, database 1, heuristic 6, none 1)
 #>     7 row(s) need a decision - dmsa_polarity_review()
-# }
 ```

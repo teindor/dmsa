@@ -83,7 +83,10 @@ dmsa_moderate(
 
 - seed:
 
-  Optional integer.
+  Optional integer. An integer makes the draws reproducible and leaves
+  the session's random-number state unchanged; `NULL` draws from the
+  session's stream and advances it, as
+  [`sample()`](https://rdrr.io/r/base/sample.html) does.
 
 ## Value
 
@@ -105,6 +108,8 @@ dat$out <- 0.6 * dmsa_score(dat, probes, al) * dat$mod + rnorm(n)
 des <- dmsa_design("placeholder", "sex_c", random = "chip", exchangeable = "cID")
 dmsa_moderate(dat, probes, al, outcome = "out", moderator = "mod",
               design = des, B = 99, engine = "lm", seed = 3)
+#> dmsa design notes:
+#>   - no participant id declared - cannot verify that rows are independent. If any participant contributes more than one row, declare id= in dmsa_design()
 #> mDMSA: out ~ tone x mod
 #>   n = 100   moderator centered (mean 0.109, SD 0.898)
 #>   interaction b = 0.4547  se = 0.0939  t = 4.84  p = 4.955e-06

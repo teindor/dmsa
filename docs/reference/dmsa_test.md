@@ -55,6 +55,7 @@ family-wise permutation (`dmsa_perm_pvalue`) on the same statistic.
 calls <- data.frame(cpg = c("cg01", "cg02"), d = c(-1, -1), p_plus = c(.1, .2))
 al <- dmsa_align(calls, genes = c("NR3C1", "NR3C1"), level = "system",
                  polarity = data.frame(gene = "NR3C1", w_g = -1))
+#> dmsa: polarity merged - 1 gene(s) from your table (1 used here), 1233 filled from the bundled Alpha curation.
 
 tt <- dmsa_test(b = c(0.28, 0.19), se = c(0.09, 0.08), al, method = "expected")
 tt[c("estimate", "se", "z", "p_normal", "n_used")]

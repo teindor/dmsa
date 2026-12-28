@@ -29,6 +29,7 @@ dcall <- data.frame(cpg = paste0("p", 1:4), d = c(1, -1, 1, NA),
 genes <- c("CRH", "POMC", "AVPR2", "NR3C1")
 pol <- data.frame(gene = genes, w_g = c(1, 1, 0, -1))
 al <- dmsa_align(dcall, genes, level = "system", polarity = pol)
+#> dmsa: polarity merged - 4 gene(s) from your table (4 used here), 1230 filled from the bundled Alpha curation.
 # the only brake gene abstained, so this "system" test is really an
 # activation-gene test - which is what the balance table makes visible
 dmsa_balance(al)

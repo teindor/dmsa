@@ -73,7 +73,10 @@ dmsa_fit(
 
 - seed:
 
-  Optional integer for reproducible permutation.
+  Optional integer. An integer makes the draws reproducible and leaves
+  the session's random-number state unchanged; `NULL` draws from the
+  session's stream and advances it, as
+  [`sample()`](https://rdrr.io/r/base/sample.html) does.
 
 ## Value
 
@@ -94,6 +97,8 @@ al <- dmsa_align(data.frame(cpg = probes, d = d,
 des <- dmsa_design("x", "sex_c", random = c("chip", "cID"),
                    exchangeable = "cID")
 dmsa_fit(dat, probes, al, des, B = 99, engine = "lm", seed = 1)
+#> dmsa design notes:
+#>   - no participant id declared - cannot verify that rows are independent. If any participant contributes more than one row, declare id= in dmsa_design()
 #> DMSA set test (expected-sign)
 #>   focal x   n = 80   probes 6 used of 6
 #>   estimate 0.4768  se 0.0529  z 9.01

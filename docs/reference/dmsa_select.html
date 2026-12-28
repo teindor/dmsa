@@ -39,7 +39,7 @@ family and therefore the multiplicity toll.'><script type="application/ld+json">
 
     <a class="navbar-brand me-2" href="../index.html">dmsa</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.45</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,10 @@ family and therefore the multiplicity toll.'><script type="application/ld+json">
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dmsa.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/pipelines.html">One door in: from any preprocessing pipeline to DMSA</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -125,8 +129,7 @@ this analysis - e.g. <code>"col_parent_T1"</code>. <code>"auto"</code> picks the
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="va">sel</span> <span class="op">&lt;-</span> <span class="fu">dmsa_select</span><span class="op">(</span>systems <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hpa"</span>, <span class="st">"oxytocin"</span><span class="op">)</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sel</span> <span class="op">&lt;-</span> <span class="fu">dmsa_select</span><span class="op">(</span>systems <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hpa"</span>, <span class="st">"oxytocin"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">sel</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dmsa selection from: Project Alpha 2026c (module-audited) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   2 system(s) selected | modules full | genes full | probes full</span>
@@ -144,7 +147,6 @@ this analysis - e.g. <code>"col_parent_T1"</code>. <code>"auto"</code> picks the
 <span class="r-out co"><span class="r-pr">#&gt;</span>   module evidence: 2 High, 0 Moderate</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   polarity: 14 signed, 5 off-axis (curated 11, database 1, heuristic 6, none 1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     7 row(s) need a decision - dmsa_polarity_review()</span>
-<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

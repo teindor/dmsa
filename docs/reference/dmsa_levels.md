@@ -86,11 +86,12 @@ dmsa_levels(
   family: `"maxT"` (default) Westfall-Young step-down on the strength
   scale, or `"minP"` step-down on marginal p-values. The choice is
   consequential and should be fixed in advance; see the package vignette
-  and `REPRODUCE.md`. sparse arm may look straight at.
+  and `REPRODUCE.md`.
 
 - sparse_reach:
 
-  `"children"` or the name of a deeper level a unit's
+  `"children"` or the name of a deeper level a unit's sparse arm may
+  look straight at.
 
 ## Value
 

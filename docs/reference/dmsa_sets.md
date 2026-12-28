@@ -62,7 +62,6 @@ for the module evidence table.
 ## Examples
 
 ``` r
-# \donttest{
 cas <- dmsa_sets()          # bundled Alpha 2026c
 cas
 #> dmsa selection cascade: Project Alpha 2026c (module-audited) 
@@ -169,5 +168,4 @@ dmsa_systems()                 # the short names to use in `systems =`
 #> 28         4      42    602
 #> 29         6      30    316
 #> 30         3      12     74
-# }
 ```

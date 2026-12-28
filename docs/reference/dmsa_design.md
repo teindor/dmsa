@@ -11,7 +11,9 @@ dmsa_design(
   random = NULL,
   exchangeable = NULL,
   forbid = character(),
-  label = NULL
+  label = NULL,
+  id = NULL,
+  format = c(NA, "wide", "long")
 )
 ```
 
@@ -56,6 +58,22 @@ dmsa_design(
 - label:
 
   Optional name for printing.
+
+- id:
+
+  Optional participant identifier column. Declaring it lets
+  [`dmsa_check_design()`](https://teindor.github.io/dmsa/reference/dmsa_check_design.md)
+  verify the data shape against the rows - whether any participant
+  contributes more than one row, and whether a repeating id is grouped
+  by `random` or `exchangeable` so a permutation cannot separate a
+  participant's correlated rows.
+
+- format:
+
+  Declared data shape: `"wide"` (one row per participant) or `"long"`
+  (repeated rows). `"long"` requires `id`, since rows cannot be grouped
+  without knowing whose they are; `"wide"` does not, and is verified
+  when an id is present. `NA` (default) leaves the shape undeclared.
 
 ## Value
 

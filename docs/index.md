@@ -13,6 +13,9 @@ changes — a failure mode we name and measure as **p-dancing**
 ([`dmsa_pdance()`](https://teindor.github.io/dmsa/reference/dmsa_pdance.md)).
 DMSA’s unit statistics are invariant to it.
 
+**Watch:** [DMSA in 88 seconds, a narrated
+walkthrough](https://youtu.be/zxAR8uCfQrw) (YouTube).
+
 ------------------------------------------------------------------------
 
 ## What DMSA does
@@ -60,39 +63,104 @@ at every ratio.
 
 ## Installation
 
-``` r
-
-# install.packages("remotes")
-remotes::install_github("teindor/dmsa")
-```
-
-To install the exact version used for every number in the manuscript:
-
-``` r
-
-remotes::install_github("teindor/dmsa@v1.20.2")
-```
-
-Or from the archived tarball on Zenodo:
+DMSA needs **R 4.6.0 or later and Bioconductor 3.24 or later**. `dmsa`
+itself declares R (\>= 4.3.0), but it imports the companion package
+`cpgdirection`, which supplies the pair-level direction calls, and
+`cpgdirection` and its data package `cpgdirectionData` require R (\>=
+4.6.0). The direction data come from ExperimentHub, which does not serve
+them to Bioconductor 3.23: an installation still on 3.23 installs the
+packages but finds no data.
+[`BiocManager::version()`](https://bioconductor.github.io/BiocManager/reference/version.html)
+shows which one you have, and `BiocManager::install(version = "3.24")`
+moves a 3.23 installation up. Until the three packages are released on
+Bioconductor, install them from GitHub in this order:
 
 ``` r
 
-install.packages("dmsa_1.20.2.tar.gz", repos = NULL, type = "source")
+install.packages(c("BiocManager", "remotes"))
+BiocManager::install("teindor/cpgdirectionData")
+BiocManager::install("teindor/cpgdirection")
+BiocManager::install("teindor/dmsa", build_vignettes = TRUE)
 ```
 
-Everything DMSA needs is base R plus `stats` and `data.table`. Direction
-calls (`d`, `p_plus`) can come from any table with those columns; the
-companion package
+To install one fixed release rather than the current code, name its tag:
+
+``` r
+
+BiocManager::install("teindor/dmsa@v0.99.44", build_vignettes = TRUE)
+```
+
+Each release is also archived on Zenodo
+([10.5281/zenodo.22023957](https://doi.org/10.5281/zenodo.22023957), all
+versions).
+
+The other imports (`data.table`, `SummarizedExperiment`, `withr`) are
+installed with the package. `gt`, `lme4`, `lmerTest`, `MASS`, `nnet` and
+the `Gviz` stack are optional and used only where noted.
+
+**Direction calls ship with the package.** Hand
+[`dmsa_align()`](https://teindor.github.io/dmsa/reference/dmsa_align.md)
+a plain vector of CpG identifiers and it takes both the direction calls
+and the probe-to-gene mapping from a bundled map, so nothing has to be
+obtained first. Two layers are bundled — `"blood"` and `"epithelium"` —
+because direction is tissue-specific: of the probe-gene pairs both
+layers call, about a third disagree in sign, and each layer calls genes
+the other declines to call. Choose by what the sample is made of (adult
+saliva is ~82% immune → blood; neonatal buccal is .89–1.00 epithelial →
+epithelium).
+[`dmsa_directions()`](https://teindor.github.io/dmsa/reference/dmsa_directions.md)
+shows what a layer knows before you commit. Every alignment records
+which map and version produced it.
+
+Supplying your own table still works — any data.frame with `d` and
+`p_plus`. The companion package
 [`cpgdirection`](https://github.com/teindor/cpgdirection)
 ([10.5281/zenodo.22024185](https://doi.org/10.5281/zenodo.22024185))
-supplies them for 3.1 million CpG-gene pairs and is optional. `gt`,
-`lme4`, `lmerTest`, `MASS`, `nnet` and the `Gviz` stack are optional and
-used only where noted.
+remains the complete resource: 3.3 million CpG-gene pairs, the further
+tissues, the brain bridge and the SMR causal layer.
 
-Start with
-[`vignette("dmsa")`](https://teindor.github.io/dmsa/articles/dmsa.md) —
-a complete worked analysis in which a direction-blind test reads null
-and DMSA recovers the signal from the same data.
+------------------------------------------------------------------------
+
+## Your first analysis in five minutes
+
+One paste, simulated data, nothing to download. A gene has twelve
+probes; six are predicted to raise expression when methylated and six to
+lower it, so on the methylation scale they cancel.
+
+``` r
+
+library(dmsa)
+
+set.seed(1)
+n <- 300L                      # participants
+K <- 12L                       # probes in the gene
+f <- rnorm(n)                  # the latent process the gene tracks
+d <- rep(c(1, -1), each = K / 2)
+M <- sapply(seq_len(K), function(j) d[j] * 0.55 * f + sqrt(1 - 0.55^2) * rnorm(n))
+colnames(M) <- sprintf("cg%04d", seq_len(K))
+dat <- data.frame(y = 0.35 * f + rnorm(n), cv = rnorm(n))
+
+# Direction-blind: average the probes, test the average
+summary(lm(rowMeans(M) ~ y + cv, data = dat))$coefficients["y", ]
+
+# DMSA: align each probe to its predicted expression direction, then test
+direction <- data.frame(cpg = colnames(M), d = d,
+                        p_plus = ifelse(d > 0, 0.9, 0.1))
+al  <- dmsa_align(direction, genes = rep("GENE1", K), level = "gene")
+res <- dmsa_triangulate(M = M, data = dat, rhs = c("y", "cv"), term = "y",
+                        units = rep("GENE1", K), alignment = al,
+                        B = 499, seed = 1)
+res[, c("unit", "n_probes", "concordance", "direction",
+        "p_coherence", "p_composite", "p_omnibus")]
+```
+
+The direction-blind estimate sits near zero; the aligned test recovers
+the signal from the same data.
+[`vignette("dmsa")`](https://teindor.github.io/dmsa/articles/dmsa.md)
+walks through this example step by step, and
+[`vignette("pipelines")`](https://teindor.github.io/dmsa/articles/pipelines.md)
+starts from minfi, sesame, ChAMP, meffil and ewastools output
+([`dmsa_import()`](https://teindor.github.io/dmsa/reference/dmsa_import.md)).
 
 ------------------------------------------------------------------------
 
@@ -105,13 +173,13 @@ Declare the design once, then run it.
 library(dmsa)
 
 frame <- dmsa_frame(
-  data      = dat,                       # participants × (outcomes, covariates)
-  M         = meth,                      # participants × probes
-  systems   = c("hpa", "oxytocin"),      # short names; see dmsa_systems()
-  module    = TRUE,                      # system > module > gene > probe
-  outcome   = "attachment_anxiety",
-  covariates = "contract",               # sex, age, cell fractions, ctrlSVs, chip
-  B         = 1999
+  data        = dat,                     # participants × (outcomes, covariates)
+  methylation = meth,                    # participants × probes
+  systems     = c("hpa", "oxytocin"),    # short names; see dmsa_systems()
+  module      = TRUE,                    # system > module > gene > probe
+  outcomes    = "attachment_anxiety",
+  covariates  = "contract",              # sex, age, cell fractions, ctrlSVs, chip
+  B           = 1999
 )
 
 frame                                    # prints the design + every autofix applied
@@ -223,10 +291,10 @@ smaller sample. If you don’t, pay the premium.
 |----|----|
 | [`dmsa_change()`](https://teindor.github.io/dmsa/reference/dmsa_change.md) | longitudinal two-wave mDMSA: time × S × E ≡ ΔS × E |
 | [`dmsa_pdance()`](https://teindor.github.io/dmsa/reference/dmsa_pdance.md) | set-selection sensitivity — engine-agnostic p-dancing diagnostic |
-| [`dmsa_pdance()`](https://teindor.github.io/dmsa/reference/dmsa_pdance.md) | set-selection sensitivity — engine-agnostic p-dancing diagnostic |
 | [`dmsa_scores()`](https://teindor.github.io/dmsa/reference/dmsa_scores.md) | aligned unit scores without inference |
 | [`dmsa_test()`](https://teindor.github.io/dmsa/reference/dmsa_test.md) | a single unit, one call |
 | [`dmsa_tree()`](https://teindor.github.io/dmsa/reference/dmsa_tree.md) | the level-local cascade on its own |
+| [`dmsa_directions()`](https://teindor.github.io/dmsa/reference/dmsa_directions.md) | the bundled direction calls, by tissue layer |
 | [`dmsa_reference_csv()`](https://teindor.github.io/dmsa/reference/dmsa_reference_csv.md) | build or check a direction/polarity reference |
 | [`dmsa_sets()`](https://teindor.github.io/dmsa/reference/dmsa_sets.md) / [`dmsa_select()`](https://teindor.github.io/dmsa/reference/dmsa_select.md) | the selection cascade and a selection from it |
 | [`dmsa_systems()`](https://teindor.github.io/dmsa/reference/dmsa_systems.md) | the systems available, with their short names |
@@ -238,7 +306,7 @@ smaller sample. If you don’t, pay the premium.
 | [`dmsa_polarity_fetch()`](https://teindor.github.io/dmsa/reference/dmsa_polarity_fetch.md) | draft signs for your own panel from GO, OmniPath, TRRUST, SIGNOR |
 
 Run [`help(package = "dmsa")`](https://teindor.github.io/dmsa/reference)
-for the full index (59 exported functions).
+for the full index (83 exported functions).
 
 ------------------------------------------------------------------------
 
@@ -269,9 +337,8 @@ See [`CITATION.cff`](https://teindor.github.io/dmsa/CITATION.cff), or:
 > Zenodo. <https://doi.org/10.5281/zenodo.22023957>
 
 That is the **concept DOI**: it always resolves to the current release,
-so a citation made through it does not go stale. To pin one release,
-v1.20.2 is
-[10.5281/zenodo.22042907](https://doi.org/10.5281/zenodo.22042907).
+so a citation made through it does not go stale. Each release also has a
+DOI of its own, listed on that Zenodo record.
 
 ------------------------------------------------------------------------
 

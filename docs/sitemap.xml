@@ -6,6 +6,7 @@
 <url><loc>https://teindor.github.io/dmsa/SELECTION_SETS.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/articles/dmsa.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/articles/index.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/articles/pipelines.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/authors.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/index.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/news/index.html</loc></url>
@@ -13,6 +14,7 @@
 <url><loc>https://teindor.github.io/dmsa/reference/alpha_gene_systems.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/alpha_polarity.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/alpha_reference.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/alpha_reference_check.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_align.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_balance.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_bfdr_select.html</loc></url>
@@ -20,8 +22,12 @@
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_cascade_null.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_change.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_check_design.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_concordance.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_contract.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_contrast_adjust.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_contrasts.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_coverage.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_cpg_columns.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_design.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_directions.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_evidence.html</loc></url>
@@ -30,12 +36,16 @@
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_gate.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_gene_model.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_gene_model_check.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_import.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_levels.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_lfdr.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_mediate.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_model.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_model_omnibus.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_moderate.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_modmed.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_mvalues.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_n_modmed.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_omnibus.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_outcome.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_pdance.html</loc></url>
@@ -51,6 +61,10 @@
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_polarity_for.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_polarity_review.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_polarity_sources.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_power_concordance.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_power_modmed.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_power_slope.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_power_transmit.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_probe_annotation_template.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_probe_coords.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_reference.html</loc></url>
@@ -61,6 +75,7 @@
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_relweights.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_report.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_report_panels.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_save_analysis_set.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_score.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_scores.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_se.html</loc></url>
@@ -71,6 +86,7 @@
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_systems.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_test.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_test_drive.html</loc></url>
+<url><loc>https://teindor.github.io/dmsa/reference/dmsa_transmit.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_tree.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_triangulate.html</loc></url>
 <url><loc>https://teindor.github.io/dmsa/reference/dmsa_write_coords.html</loc></url>

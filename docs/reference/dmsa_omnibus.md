@@ -39,7 +39,10 @@ dmsa_omnibus(data, Y, design, beta_input = TRUE, B = 999, seed = 1L)
 
 - seed:
 
-  RNG seed.
+  Optional integer. An integer makes the draws reproducible and leaves
+  the session's random-number state unchanged; `NULL` draws from the
+  session's stream and advances it, as
+  [`sample()`](https://rdrr.io/r/base/sample.html) does.
 
 ## Value
 
@@ -60,7 +63,7 @@ des <- dmsa_design(focal = "style", fixed = "age", exchangeable = "cID")
 ## F asks only whether the factor moves the set, and gives up the direction
 o <- dmsa_omnibus(d, Y, des, B = 99, seed = 5)
 round(o$p_perm, 3)
-#> [1] 0.73
+#> [1] 0.76
 o$directional    # always FALSE: a pooled F on 2 df has no sign
 #> [1] FALSE
 ```

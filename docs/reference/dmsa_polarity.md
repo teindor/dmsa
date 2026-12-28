@@ -50,7 +50,6 @@ to validate a candidate table.
 ## Examples
 
 ``` r
-# \donttest{
 pol <- dmsa_polarity()
 pol
 #> dmsa gene-to-system polarity: Project Alpha 2026c (audited) 
@@ -107,5 +106,4 @@ dmsa_polarity_review(pol)
 #>  UHRF2     sys 20  w_g=+0 low      unresolved UHRF1 paralogue binding 5hmC/hemimethylated DNA; whether it 
 #>  AHCYL1    sys 22  w_g=+0 low      unresolved AHCY-like paralogue (IRBIT) acting mainly as an IP3-receptor
 #>  HLA-F-AS1 sys 24  w_g=+0 low      unresolved antisense lncRNA at HLA-F; no directional evidence vs inflam
-# }
 ```

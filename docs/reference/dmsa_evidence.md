@@ -31,7 +31,6 @@ data.frame of class `dmsa_evidence`, one row per module.
 ## Examples
 
 ``` r
-# \donttest{
 dmsa_evidence(dmsa_select(systems = "immune"), which = "flagged")
 #> module evidence (3 modules)
 #>  24.11   Moderate T-cell receptor loci and CCL2 chemotaxis   [Loz07]; [New12]
@@ -42,5 +41,4 @@ dmsa_evidence(dmsa_select(systems = "immune"), which = "flagged")
 #>           status: renamed_for_mechanistic_precision 
 #>  evidence searches:
 #>     https://app.undermind.ai/projects/4a4c1774-bd88-462d-889b-015f29a373b5?path=/Epigenetic%20immune%20ageing%20metabolic%20module%20evidence 
-# }
 ```

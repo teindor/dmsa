@@ -87,8 +87,25 @@ for the dependency-free panel.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-gm <- dmsa_gene_model("NR3C1")
-dmsa_plot_locus_gviz(pr, gene = "NR3C1", gene_model = gm)
-} # }
+## Needs Gviz, GenomicRanges and IRanges (Suggests); the gene model comes
+## from a table and the ideogram is off, so nothing goes to the network.
+if (requireNamespace("Gviz", quietly = TRUE) &&
+    requireNamespace("GenomicRanges", quietly = TRUE) &&
+    requireNamespace("IRanges", quietly = TRUE)) {
+  gm <- dmsa_gene_model("AVP", source = "table", table = data.frame(
+    gene = "AVP", gene_id = "ENSG00000101200", chr = "chr20",
+    gene_start = 3082556, gene_end = 3084724, strand = "-",
+    transcript = "ENST00000380293", transcript_biotype = "protein_coding",
+    canonical = TRUE, feature = c("utr5", "cds", "cds", "utr3"),
+    start = c(3084665, 3084555, 3082700, 3082556),
+    end   = c(3084724, 3084664, 3082802, 3082699),
+    exon_rank = c(1, 1, 3, 3), source = "gff", genome = "hg38"))
+  probes <- data.frame(probe = paste0("cg", 1:5), chr = "chr20",
+                       pos = c(3082600, 3082750, 3083050, 3084600, 3084700),
+                       b = c(-.04, .02, .03, -.05, -.06), se = rep(.015, 5),
+                       d = c(-1, 1, 1, -1, -1), p = c(.01, .3, .04, .002, .001))
+  dmsa_plot_locus_gviz(probes, gene = "AVP", gene_model = gm,
+                       file = tempfile(fileext = ".png"))
+}
+#> Warning: replacing previous import ‘S4Arrays::makeNindexFromArrayViewport’ by ‘DelayedArray::makeNindexFromArrayViewport’ when loading ‘SummarizedExperiment’
 ```

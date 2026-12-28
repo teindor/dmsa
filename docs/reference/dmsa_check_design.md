@@ -42,6 +42,8 @@ d <- data.frame(exposure = rnorm(80), sex_c = rep(c(-0.5, 0.5), 40),
 des <- dmsa_design("exposure", c("sex_c", "age"),
                    random = c("chip", "cID"), exchangeable = "cID")
 dmsa_check_design(des, d)$n
+#> dmsa design notes:
+#>   - no participant id declared - cannot verify that rows are independent. If any participant contributes more than one row, declare id= in dmsa_design()
 #> [1] 80
 # Fib is constant in this subsample: absorbed silently by lm, caught here
 bad <- dmsa_design("exposure", c("sex_c", "Fib"), random = "chip",
@@ -49,5 +51,7 @@ bad <- dmsa_design("exposure", c("sex_c", "Fib"), random = "chip",
 dmsa_check_design(bad, d, strict = FALSE)$problems
 #> Warning: design check failed:
 #>   - constant in this subsample (drop it): Fib
+#> dmsa design notes:
+#>   - no participant id declared - cannot verify that rows are independent. If any participant contributes more than one row, declare id= in dmsa_design()
 #> [1] "constant in this subsample (drop it): Fib"
 ```

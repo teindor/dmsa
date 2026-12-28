@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dmsa</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.45</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,6 +41,10 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dmsa.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/pipelines.html">One door in: from any preprocessing pipeline to DMSA</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -78,7 +82,7 @@
           <code><a href="dmsa_report.html">dmsa_report()</a></code>
 
         </dt>
-        <dd>Run a declared frame and deliver figures, tables and a summary</dd>
+        <dd>Deliver a DMSA analysis: figures, tables and summary.md</dd>
 
         <dt>
 
@@ -86,6 +90,27 @@
 
         </dt>
         <dd>Build the whole report: panel 1 once, panels 2 and 3 per firing system</dd>
+
+        <dt>
+
+          <code><a href="dmsa_contract.html">dmsa_contract()</a></code>
+
+        </dt>
+        <dd>Declare one frame's analysis contract</dd>
+
+        <dt>
+
+          <code><a href="dmsa_coverage.html">dmsa_coverage()</a></code>
+
+        </dt>
+        <dd>Coverage report: the reference vs the testable data</dd>
+
+        <dt>
+
+          <code><a href="dmsa_save_analysis_set.html">dmsa_save_analysis_set()</a></code>
+
+        </dt>
+        <dd>Save the probes a frame actually analyses, annotated, as a CSV</dd>
       </dl></div><div class="section level2">
       <h2 id="bioconductor-interoperability">Bioconductor interoperability<a class="anchor" aria-label="anchor" href="#bioconductor-interoperability"></a></h2>
 
@@ -102,6 +127,29 @@
 
         </dt>
         <dd>Split a SummarizedExperiment into the pieces DMSA tests</dd>
+      </dl></div><div class="section level2">
+      <h2 id="importing-data">Importing data<a class="anchor" aria-label="anchor" href="#importing-data"></a></h2>
+
+      <div class="section-desc"><p>Starting from a preprocessing pipeline’s output.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="dmsa_import.html">dmsa_import()</a></code>
+
+        </dt>
+        <dd>Import a preprocessing pipeline's result for DMSA</dd>
+
+        <dt>
+
+          <code><a href="dmsa_cpg_columns.html">dmsa_cpg_columns()</a></code>
+
+        </dt>
+        <dd>Select CpG measurement columns by name pattern</dd>
       </dl></div><div class="section level2">
       <h2 id="alignment-and-testing">Alignment and testing<a class="anchor" aria-label="anchor" href="#alignment-and-testing"></a></h2>
 
@@ -352,7 +400,7 @@
           <code><a href="alpha_polarity.html">alpha_polarity()</a></code>
 
         </dt>
-        <dd>Alpha panel gene -&gt; system-activation polarity (bundled, DRAFT)</dd>
+        <dd>Alpha panel gene -&gt; system-activation polarity (bundled)</dd>
 
         <dt>
 
@@ -366,7 +414,14 @@
           <code><a href="alpha_reference.html">alpha_reference()</a></code>
 
         </dt>
-        <dd>The bundled Project Alpha tables as a reference bundle</dd>
+        <dd>The bundled Project Alpha biological reference</dd>
+
+        <dt>
+
+          <code><a href="alpha_reference_check.html">alpha_reference_check()</a></code>
+
+        </dt>
+        <dd>Integrity of the bundled Alpha biological reference</dd>
 
         <dt>
 
@@ -431,7 +486,7 @@
           <code><a href="dmsa_change.html">dmsa_change()</a></code>
 
         </dt>
-        <dd>Two-wave change-score DMSA: time x methylation x factor</dd>
+        <dd>Two-wave change-score DMSA on a common longitudinal scale</dd>
 
         <dt>
 
@@ -474,6 +529,87 @@
 
         </dt>
         <dd>Per-system coverage and polarity balance</dd>
+      </dl></div><div class="section level2">
+      <h2 id="path-models">Path models<a class="anchor" aria-label="anchor" href="#path-models"></a></h2>
+
+      <div class="section-desc"><p>Mediation, moderated mediation, transmission and concordance.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="dmsa_mediate.html">dmsa_mediate()</a></code>
+
+        </dt>
+        <dd>Latent moderated mediation over DMSA system tones</dd>
+
+        <dt>
+
+          <code><a href="dmsa_modmed.html">dmsa_modmed()</a></code>
+
+        </dt>
+        <dd>General moderated mediation over observed and latent roles</dd>
+
+        <dt>
+
+          <code><a href="dmsa_transmit.html">dmsa_transmit()</a></code>
+
+        </dt>
+        <dd>Parent-to-child transmission at every level of the hierarchy</dd>
+
+        <dt>
+
+          <code><a href="dmsa_concordance.html">dmsa_concordance()</a></code>
+
+        </dt>
+        <dd>Dyadic concordance at every level of the hierarchy, and what it predicts</dd>
+      </dl></div><div class="section level2">
+      <h2 id="power-and-sample-size">Power and sample size<a class="anchor" aria-label="anchor" href="#power-and-sample-size"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="dmsa_power_modmed.html">dmsa_power_modmed()</a></code>
+
+        </dt>
+        <dd>Power for moderated mediation (and plain mediation) through the package estimator</dd>
+
+        <dt>
+
+          <code><a href="dmsa_n_modmed.html">dmsa_n_modmed()</a></code>
+
+        </dt>
+        <dd>Sample size for a target power of the moderated-mediation index (or any estimand)</dd>
+
+        <dt>
+
+          <code><a href="dmsa_power_slope.html">dmsa_power_slope()</a></code> <code><a href="dmsa_power_slope.html">dmsa_n_slope()</a></code>
+
+        </dt>
+        <dd>Power and sample size for a single (partial) slope between error-prone scores</dd>
+
+        <dt>
+
+          <code><a href="dmsa_power_transmit.html">dmsa_power_transmit()</a></code>
+
+        </dt>
+        <dd>Power for the parent-to-child paired slope at one level of the hierarchy</dd>
+
+        <dt>
+
+          <code><a href="dmsa_power_concordance.html">dmsa_power_concordance()</a></code> <code><a href="dmsa_power_concordance.html">dmsa_power_exposure()</a></code> <code><a href="dmsa_power_concordance.html">dmsa_power_surface()</a></code>
+
+        </dt>
+        <dd>Power for dyadic concordance at one level, its outcome surface and its exposure form</dd>
       </dl></div><div class="section level2">
       <h2 id="multiplicity">Multiplicity<a class="anchor" aria-label="anchor" href="#multiplicity"></a></h2>
 

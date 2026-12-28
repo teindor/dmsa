@@ -90,12 +90,25 @@ Zero rows if the model could not be obtained - never a fabricated one.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+## from a table you already have: AVP on the minus strand
+gm <- dmsa_gene_model("AVP", source = "table", table = data.frame(
+  gene = "AVP", gene_id = "ENSG00000101200", chr = "chr20",
+  gene_start = 3082556, gene_end = 3084724, strand = "-",
+  transcript = "ENST00000380293", transcript_biotype = "protein_coding",
+  canonical = TRUE, feature = c("utr5", "cds", "cds", "utr3"),
+  start = c(3084665, 3084555, 3082700, 3082556),
+  end   = c(3084724, 3084664, 3082802, 3082699),
+  exon_rank = c(1, 1, 3, 3), source = "gff", genome = "hg38"))
+gm
+#> dmsa gene model: AVP  chr20:3,082,556-3,084,724 (- strand)
+#>   1 transcript(s), 4 feature(s), from gff (hg38)
+#>   cds 2 | utr5 1 | utr3 1
+#>   canonical: ENST00000380293
+
+# \donttest{
 ## Needs network: one lookup plus one region query per gene.
 gm <- dmsa_gene_model("NR3C1")
 subset(gm, canonical)[, c("feature", "start", "end", "exon_rank")]
-
-## Or from an annotation you already have, with no network at all:
-gm <- dmsa_gene_model("NR3C1", source = "gff", file = "Homo_sapiens.gtf.gz")
-} # }
+#>   cds 8 | utr5 2 | utr3 1
+# }
 ```

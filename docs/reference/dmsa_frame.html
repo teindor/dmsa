@@ -41,7 +41,7 @@ dmsa_report."><script type="application/ld+json">
 
     <a class="navbar-brand me-2" href="../index.html">dmsa</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.45</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,6 +51,10 @@ dmsa_report."><script type="application/ld+json">
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dmsa.html">Get started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/pipelines.html">One door in: from any preprocessing pipeline to DMSA</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -83,18 +87,32 @@ correctable, LOUDLY), and returns a <code>dmsa_frame</code> for
 <span>  <span class="va">data</span>,</span>
 <span>  methylation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  map <span class="op">=</span> <span class="st">"alpha"</span>,</span>
+<span>  reference <span class="op">=</span> <span class="st">"alpha"</span>,</span>
+<span>  direction_source <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"cpgdirection"</span>, <span class="st">"bundled"</span><span class="op">)</span>,</span>
+<span>  tissue <span class="op">=</span> <span class="st">"blood"</span>,</span>
+<span>  replicate_policy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"collapse_site"</span>, <span class="st">"keep_correlated"</span><span class="op">)</span>,</span>
+<span>  cpgs_include <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cpgs_exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sample_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sample_align <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"positional"</span><span class="op">)</span>,</span>
+<span>  missing_methylation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"error"</span>, <span class="st">"drop_probes"</span>, <span class="st">"common_complete_rows"</span><span class="op">)</span>,</span>
+<span>  methylation_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"beta"</span>, <span class="st">"M"</span><span class="op">)</span>,</span>
 <span>  system <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  module <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  gene <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  probe <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  systems <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sets <span class="op">=</span> <span class="st">"alpha"</span>,</span>
-<span>  <span class="va">outcome</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  outcomes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  predictors <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="st">"contract"</span>,</span>
-<span>  random_effects <span class="op">=</span> <span class="st">"cID"</span>,</span>
+<span>  blocks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  random_effects <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  chip <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  chip_effect <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"random"</span>, <span class="st">"fixed"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  outcome_levels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  predictor_levels <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  moderation <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  mod <span class="op">=</span> <span class="st">""</span>,</span>
 <span>  mod2 <span class="op">=</span> <span class="st">""</span>,</span>
@@ -102,12 +120,15 @@ correctable, LOUDLY), and returns a <code>dmsa_frame</code> for
 <span>  predictor_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  mod_label <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  mod2_label <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"linear"</span>, <span class="st">"non-linear"</span>, <span class="st">"exponential"</span><span class="op">)</span>,</span>
+<span>  covariate_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  mod_levels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"linear"</span>, <span class="st">"non-linear"</span>, <span class="st">"exponential"</span>, <span class="st">"quadratic"</span>, <span class="st">"breakpoint"</span><span class="op">)</span>,</span>
 <span>  outcome_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"logistic"</span>, <span class="st">"multinomial"</span><span class="op">)</span>,</span>
 <span>  frame_role <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"predictor"</span>, <span class="st">"outcome"</span><span class="op">)</span>,</span>
-<span>  cpg_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"confidence"</span>, <span class="st">"full"</span><span class="op">)</span>,</span>
+<span>  cpg_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"full"</span>, <span class="st">"confidence"</span><span class="op">)</span>,</span>
 <span>  B <span class="op">=</span> <span class="fl">1999</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  fdr <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  correction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"maxT"</span>, <span class="st">"minP"</span><span class="op">)</span>,</span>
 <span>  weighting <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"combined"</span>, <span class="st">"reliability"</span>, <span class="st">"flat"</span><span class="op">)</span>,</span>
@@ -116,13 +137,21 @@ correctable, LOUDLY), and returns a <code>dmsa_frame</code> for
 <span>  plots <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  tables <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  summary <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  gene_models <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  gene_models <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  progress <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  beep <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  beep <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  plot_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"png"</span>, <span class="st">"pdf"</span><span class="op">)</span>,</span>
 <span>  table_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"html"</span>, <span class="st">"docx"</span>, <span class="st">"rtf"</span><span class="op">)</span>,</span>
 <span>  outdir <span class="op">=</span> <span class="st">"dmsa_output"</span>,</span>
-<span>  autofix <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  autofix <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  random_sets <span class="op">=</span> <span class="fl">2000</span>,</span>
+<span>  mod_shuffles <span class="op">=</span> <span class="fl">999</span>,</span>
+<span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  time <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  change <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  exposure_timing <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  batch <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  baseline_adjust <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -142,7 +171,103 @@ whose colnames are probe/column ids.</p></dd>
 
 
 <dt id="arg-map">map<a class="anchor" aria-label="anchor" href="#arg-map"></a></dt>
-<dd><p>"alpha" for the bundled Project Alpha map, or a data.frame.</p></dd>
+<dd><p>"alpha" for the bundled Project Alpha map, or a data.frame.
+Used by the BUNDLED direction source only; passing a table forces
+<code>direction_source = "bundled"</code>. A table needs <code>probe</code>,
+<code>column</code>, <code>gene</code>, <code>system_id</code>, <code>system</code>,
+<code>best_direction</code>, and either <code>p_plus</code> or
+<code>best_accuracy</code>; when it carries <code>best_accuracy</code>
+(cpgdirection's November 2026 builds), P(d = +1) is taken from it ahead of
+<code>p_plus</code>, and a direction without a <code>best_accuracy</code> value is
+unusable.</p></dd>
+
+
+<dt id="arg-reference">reference<a class="anchor" aria-label="anchor" href="#arg-reference"></a></dt>
+<dd><p>The biological reference (system &gt; module &gt; gene) that
+defines membership on the pair path: <code>"alpha"</code> (default, the 2026c
+codebook - 30 systems, 187 modules, 1,282 genes) or a
+<code>dmsa_reference</code> object. The reference never selects CpGs: which
+CpGs exist is read from the data, which genes they support from
+cpgdirection, and the reference then says which of those genes belong to
+the biology being asked about.</p></dd>
+
+
+<dt id="arg-direction-source">direction_source<a class="anchor" aria-label="anchor" href="#arg-direction-source"></a></dt>
+<dd><p>Where CpG-to-gene direction comes from.
+<code>"auto"</code> (default) and <code>"cpgdirection"</code> use
+<code><a href="https://rdrr.io/pkg/cpgdirection/man/cpg_gene_pairs.html" class="external-link">cpgdirection::cpg_gene_pairs()</a></code> - one row per CpG x gene pair,
+direction resolved within the pair, pair-specific abstention;
+<code>"auto"</code> becomes <code>"bundled"</code> when <code>map</code> is a table.
+<code>"bundled"</code> forces the per-column Alpha snapshot. On the pair
+path the frame keeps the full pair
+ledger (<code>$pair_ledger</code>; see <code><a href="dmsa_coverage.html">dmsa_coverage()</a></code>). For testing,
+<code>options(dmsa.pair_table = &lt;pair data.frame&gt;)</code> injects a pair table
+in place of the live <code>cpg_gene_pairs()</code> call - the regression suite
+uses this seam to exercise the pair path on tables whose content is
+known.</p></dd>
+
+
+<dt id="arg-tissue">tissue<a class="anchor" aria-label="anchor" href="#arg-tissue"></a></dt>
+<dd><p>Tissue context for pair discovery: <code>"blood"</code> (default),
+<code>"nasal_epithelium"</code>, or <code>"solid_tissue"</code>. Pair path only.</p></dd>
+
+
+<dt id="arg-replicate-policy">replicate_policy<a class="anchor" aria-label="anchor" href="#arg-replicate-policy"></a></dt>
+<dd><p><code>"collapse_site"</code> (default): several probe
+designs of one CpG are ONE measurement, averaged on the beta scale
+before analysis (a missing value in any replicate keeps the site visible
+to <code>missing_methylation</code> rather than quietly narrowing its basis);
+<code>"keep_correlated"</code> keeps every design as its own measurement.
+Pair path only.</p></dd>
+
+
+<dt id="arg-cpgs-include-cpgs-exclude">cpgs_include, cpgs_exclude<a class="anchor" aria-label="anchor" href="#arg-cpgs-include-cpgs-exclude"></a></dt>
+<dd><p>Optional CpG-set selection by NAME
+pattern, for methylation files that carry several biological groups in
+one table (in Alpha's child file, <code>"_maternal"</code> and
+<code>"_paternal"</code> mark the parents' probes; the child's carry no
+tag). Fixed substrings, not regular expressions: a CpG column survives
+<code>cpgs_include</code> if its name contains ANY of the patterns
+(<code>NULL</code> = all), and is then removed by <code>cpgs_exclude</code> if it
+contains any of those. Analysing the child is one line:
+<code>cpgs_exclude = c("_maternal", "_paternal")</code>. Only CpG-site
+columns are filtered - outcomes and covariates are never touched - and
+the drop is recorded in the corrections table. See also
+<code><a href="dmsa_cpg_columns.html">dmsa_cpg_columns()</a></code> for the same filter as a standalone helper.</p></dd>
+
+
+<dt id="arg-sample-id">sample_id<a class="anchor" aria-label="anchor" href="#arg-sample-id"></a></dt>
+<dd><p>Optional column of <code>data</code> holding sample
+identifiers. When the methylation matrix carries rownames, rows are
+matched by identifier and reordered to match <code>data</code>; any
+mismatch or duplication is an error rather than a silent
+realignment.</p></dd>
+
+
+<dt id="arg-sample-align">sample_align<a class="anchor" aria-label="anchor" href="#arg-sample-align"></a></dt>
+<dd><p>"id" (default) matches a methylation matrix to
+<code>data</code> by sample identifier where identifiers exist;
+"positional" declares that the rows are already in the same order.
+With no identifiers on either side a shuffle is undetectable, so
+alignment falls back to positional and is recorded in the
+corrections table.</p></dd>
+
+
+<dt id="arg-missing-methylation">missing_methylation<a class="anchor" aria-label="anchor" href="#arg-missing-methylation"></a></dt>
+<dd><p>What to do when the methylation block contains
+missing or non-finite values. <code>"error"</code> (default) stops and reports
+how many probes and samples are affected; <code>"drop_probes"</code> removes the
+affected probes and records it; <code>"common_complete_rows"</code> keeps every
+probe and analyses the samples complete across all of them. There is no
+silent option: downstream a probe with any non-finite value is dropped
+from its set, and that must be a declared choice.</p></dd>
+
+
+<dt id="arg-methylation-scale">methylation_scale<a class="anchor" aria-label="anchor" href="#arg-methylation-scale"></a></dt>
+<dd><p><code>"auto"</code> (default) treats values inside
+[0, 1] as beta and converts them to M-values; <code>"beta"</code> declares them
+beta, and values outside [0, 1] are then an error rather than being
+clamped; <code>"M"</code> declares M-values and converts nothing.</p></dd>
 
 
 <dt id="arg-system-module-gene-probe">system, module, gene, probe<a class="anchor" aria-label="anchor" href="#arg-system-module-gene-probe"></a></dt>
@@ -168,10 +293,30 @@ narrow a lower level. Run <code><a href="dmsa_systems.html">dmsa_systems()</a></
 <code><a href="dmsa_sets_template.html">dmsa_sets_template()</a></code> for the schema.</p></dd>
 
 
-<dt id="arg-outcome">outcome<a class="anchor" aria-label="anchor" href="#arg-outcome"></a></dt>
-<dd><p>character vector of outcome column(s). With several, each is
-tested with the others as covariates (mutual adjustment). When
-<code>frame_role = "outcome"</code> these are the exposure/predictor column(s).</p></dd>
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Not for new arguments. The former <code>outcome</code> argument is
+accepted here so existing scripts keep working (it means exactly
+<code>outcomes</code>); anything else is an error. A side effect of this slot:
+every argument after <code>data</code> and <code>methylation</code> must be given
+by its full name.</p></dd>
+
+
+<dt id="arg-outcomes">outcomes<a class="anchor" aria-label="anchor" href="#arg-outcomes"></a></dt>
+<dd><p>Which column(s) of <code>data</code> the methylation is tested
+against - the phenotype side of the model. With several, each is tested
+in turn with the others entering as covariates (mutual adjustment). If
+your question runs the other way - these columns PREDICT the
+methylation - name them with <code>predictors =</code> instead and skip
+<code>frame_role</code> entirely.</p></dd>
+
+
+<dt id="arg-predictors">predictors<a class="anchor" aria-label="anchor" href="#arg-predictors"></a></dt>
+<dd><p>The natural spelling when METHYLATION IS YOUR OUTCOME:
+which column(s) of <code>data</code> predict the methylation frame. Passing
+<code>predictors =</code> sets <code>frame_role = "outcome"</code> for you (an
+explicit <code>frame_role = "predictor"</code> alongside it is a
+contradiction and errors). Same columns as <code>outcome</code>, opposite
+reading; give exactly ONE of outcome / outcomes / predictors.</p></dd>
 
 
 <dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
@@ -179,9 +324,32 @@ tested with the others as covariates (mutual adjustment). When
 vector. chip is added as a fixed factor automatically when present.</p></dd>
 
 
+<dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
+<dd><p>The exchangeability blocks: the column(s) of <code>data</code>
+whose rows must travel TOGETHER under permutation because they are not
+independent - the participant id when a person contributes more than one
+row, the couple id for partners, the family id for relatives. There is
+NO default: if you declare none, every row is
+permuted independently and <code>dmsa_frame()</code> says so and asks you to
+confirm that is intended; a block column you DID name but that is absent
+from <code>data</code> is a hard error, because dropping it would
+silently change the null model. <code>covariates = "contract"</code> carries
+the Alpha build's block structure and is adopted when you give none.
+TWO factors and <code>dmsa_frame()</code> works out the structure itself and
+says so in lme4 notation: NESTED (e.g. couples on the same chip,
+<code>(1 | chip/cID)</code>) blocks on the nested pair, with the coarse
+factor's variance component left to <code>chip =</code>; CROSSED (partners of
+one couple on DIFFERENT chips, <code>(1 | cID) + (1 | chip)</code>) routes the
+finest dependence factor to the blocks and the other into the
+<code>(1 | .)</code> random intercept. Aliased factors are detected; three or
+more are refused (the engine fits one block structure and one
+intercept).</p></dd>
+
+
 <dt id="arg-random-effects">random_effects<a class="anchor" aria-label="anchor" href="#arg-random-effects"></a></dt>
-<dd><p>column(s) defining exchangeable blocks (permutation
-blocks); default "cID".</p></dd>
+<dd><p>Deprecated spelling of <code>blocks</code> (it always named
+the exchangeability blocks, not lme4 random effects). Still accepted,
+with a message; giving both is an error.</p></dd>
 
 
 <dt id="arg-chip">chip<a class="anchor" aria-label="anchor" href="#arg-chip"></a></dt>
@@ -216,49 +384,128 @@ random-intercept fit moves power, not type-I error.</p></dd>
 
 
 <dt id="arg-outcome-levels">outcome_levels<a class="anchor" aria-label="anchor" href="#arg-outcome-levels"></a></dt>
-<dd><p>Optional length-2 character vector naming the two
-levels of a two-level outcome, e.g. <code>c("T1", "T4")</code> or
-<code>c("female", "male")</code>. Used only in the written report, so a
-sentence can say which level is which instead of falling back to
-<code>outcome = 0</code> / <code>outcome = 1</code>. <code>NULL</code> (default) uses
-that fallback. Purely cosmetic: no level name reaches the model, the
-permutation or the family-wise correction.</p></dd>
+<dd><p>Optional labels for the two levels of a two-level
+outcome, used only in the written report so a sentence can say
+"taking pills [1] ... than not taking pills [0]" instead of falling
+back to <code>outcome = 0</code> / <code>outcome = 1</code>. Either a length-2
+character vector - honoured when the frame has ONE outcome - or a
+named list with one such pair per outcome, e.g.
+<code>list(pills_past_T1 = c("not taking pills", "taking pills"))</code>,
+which works for any number of outcomes. Each pair is safest given as
+a NAMED vector matched by coded value, e.g. <code>c("0" = "not
+taking pills", "1" = "taking pills")</code> - immune to flipping whatever
+the coding (1/2, 0/1, "a"/"b"); an unnamed pair is taken in
+sorted-value order (low, high), and a name that is not one of the
+variable's two actual levels is an immediate error naming them. <code>NULL</code> (default) uses the coded-value fallback.
+Purely cosmetic: no level name reaches the model, the permutation or
+the family-wise correction. Spell it the way you declared the
+variable: with <code>outcomes = </code> use this argument; with
+<code>predictors = </code> use <code>predictor_levels</code> - same meaning,
+your vocabulary.</p></dd>
+
+
+<dt id="arg-predictor-levels">predictor_levels<a class="anchor" aria-label="anchor" href="#arg-predictor-levels"></a></dt>
+<dd><p>The same level labels, for a frame declared with
+<code>predictors = </code> (<code>frame_role = "outcome"</code>): someone who
+wrote <code>predictors = "pills_past_T1"</code> thinks of pills as a
+predictor, so the labels are asked for in those words. Exactly one of
+<code>predictor_levels</code>/<code>outcome_levels</code> may be given, and each
+requires its matching declaration.</p></dd>
 
 
 <dt id="arg-moderation-mod-mod-">moderation, mod, mod2<a class="anchor" aria-label="anchor" href="#arg-moderation-mod-mod-"></a></dt>
 <dd><p>moderation switch and moderator column(s); see
-the layout note above.</p></dd>
+the layout note above. A unit in which no direction call carries weight
+(every call at an expected accuracy of .50) has no aligned score: the
+moderated test leaves it out, as the main report does, and
+<code><a href="dmsa_report.html">dmsa_report()</a></code> lists it in <code>moderation_left_out</code>. The
+moderated test uses the three lenses and the naming rule of the main
+report (<code>q_unit_dep &lt;= fdr</code> within the level-local family).</p></dd>
 
 
-<dt id="arg-outcome-label-predictor-labels-mod-label-mod-label">outcome_label, predictor_labels, mod_label, mod2_label<a class="anchor" aria-label="anchor" href="#arg-outcome-label-predictor-labels-mod-label-mod-label"></a></dt>
-<dd><p>Optional display
-labels used in figures and in the written report instead of the raw column
-names. Either one per column, in order, or a named vector keyed by column
-name. Purely cosmetic: no label reaches the model, the permutation or the
+<dt id="arg-outcome-label-predictor-labels-covariate-labels-mod-label-mod-label">outcome_label, predictor_labels, covariate_labels, mod_label, mod2_label<a class="anchor" aria-label="anchor" href="#arg-outcome-label-predictor-labels-covariate-labels-mod-label-mod-label"></a></dt>
+<dd><p>Optional display NAMES used in figures and the written report instead of
+raw column names, spelled the way you declared each variable:
+<code>predictor_labels</code> names the <code>predictors = </code> column(s),
+<code>outcome_label</code> the <code>outcomes = </code> column(s) (the two are the
+same column - give one, matching your declaration),
+<code>covariate_labels</code> the covariates, and <code>mod_label</code>/
+<code>mod2_label</code> are ONE name each for the moderator column(s) (a
+moderator's LEVEL labels go in <code>mod_levels</code>). Either one per
+column, in order, or a named vector keyed by column name. Purely
+cosmetic: no label reaches the model, the permutation or the
 family-wise correction.</p></dd>
+
+
+<dt id="arg-mod-levels">mod_levels<a class="anchor" aria-label="anchor" href="#arg-mod-levels"></a></dt>
+<dd><p>Labels for the two LEVELS of a two-level moderator,
+used in the moderation figures and prose. Safest as a named vector
+matched by coded value - <code>mod_levels = c("1" = "Husband",
+"2" = "Wife")</code> - which cannot flip whatever the coding; an unnamed
+pair is taken in sorted-value order (low, high).</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>"linear", "non-linear" (linear/quadratic/threshold arms,
-ACAT-combined), or "exponential" (adds an exp arm).</p></dd>
+ACAT-combined), or "exponential" (adds an exp arm). With
+<code>moderation = TRUE</code>, <code>type</code> names the form of the moderated
+effect you predict: "linear", "quadratic" (which adds the U-shape tests at
+each level of the moderator), "exponential" or "breakpoint" (a change of
+slope at a place the data choose, a search the permutations repeat). Only
+that form is tested, with every lower-order term in the model.
+"non-linear" tests all four and warns: each is judged on its own, with no
+correction across forms. Without moderation, "quadratic" and "breakpoint"
+run the same shape scan as "non-linear".</p></dd>
 
 
 <dt id="arg-outcome-type">outcome_type<a class="anchor" aria-label="anchor" href="#arg-outcome-type"></a></dt>
-<dd><p>"gaussian", "logistic", or "multinomial".</p></dd>
+<dd><p>The declared family of each outcome: "gaussian",
+"logistic", or "multinomial". A single value applies to every outcome. With
+several outcomes of different kinds, name them -
+<code>outcome_type = c(epds = "gaussian", depressed = "logistic")</code> - and
+every outcome must be named. An unnamed vector of several values is
+refused: a family paired positionally with the wrong outcome is not
+visible anywhere in the output. The stored value is the bare string for a
+single-outcome frame and a vector named by outcome otherwise.</p></dd>
 
 
 <dt id="arg-frame-role">frame_role<a class="anchor" aria-label="anchor" href="#arg-frame-role"></a></dt>
-<dd><p>"predictor" (outcome ~ frame + covariates) or "outcome"
-(named columns predict the methylation frame).</p></dd>
+<dd><p>Which way the SECONDARY models face. Most callers never
+need this argument: passing the phenotype columns as <code>predictors =</code>
+sets it for you. The main DMSA path is
+always <code>methylation ~ outcome + covariates</code>: a directional set
+statistic on methylation is what DMSA estimates, and no argument turns that
+around. <code>"predictor"</code> (default) faces the moderated model the same way
+as the shape scan, <code>outcome ~ tone score x moderator</code>;
+<code>"outcome"</code> declares that the named columns predict the frame, giving
+<code>tone score ~ outcome x moderator</code>. Because the shape scan cannot be
+turned around, <code>frame_role = "outcome"</code> requires
+<code>type = "linear"</code>. The resolved orientation of every path is stored on
+the frame as <code>model_orientation</code> and printed.</p></dd>
 
 
 <dt id="arg-cpg-map">cpg_map<a class="anchor" aria-label="anchor" href="#arg-cpg-map"></a></dt>
-<dd><p>"confidence" or "full"; see the note above.</p></dd>
+<dd><p>"full" (default) or "confidence"; see the note above.
+"full" analyses every CpG-gene pair with a usable direction call.
+"confidence" is an opt-in sensitivity restricted to high-confidence
+calls (tier A or SMR S1); it is a strict subset of "full" and never
+redefines system, module or gene membership.</p></dd>
 
 
 <dt id="arg-b-alpha-seed-correction">B, alpha, seed, correction<a class="anchor" aria-label="anchor" href="#arg-b-alpha-seed-correction"></a></dt>
 <dd><p>inference settings (correction is applied
-within level-local families only).</p></dd>
+within level-local families only). <code>seed</code>: an integer makes the draws
+reproducible and leaves the session's random-number state unchanged;
+<code>NULL</code> draws from the session's stream and advances it.</p></dd>
+
+
+<dt id="arg-fdr">fdr<a class="anchor" aria-label="anchor" href="#arg-fdr"></a></dt>
+<dd><p>Level of the naming rule: a unit is named
+when its dependence-calibrated Benjamini-Hochberg q-value
+(<code>q_unit_dep</code>, see <code><a href="dmsa_triangulate.html">dmsa_triangulate</a></code>) is at or below
+<code>fdr</code> within its level-local family. Default .10. <code>alpha</code>
+remains the level of the family-wise badges and of the per-lens
+pre-registered any-lens rule, which is reported beside the naming rule.</p></dd>
 
 
 <dt id="arg-weighting">weighting<a class="anchor" aria-label="anchor" href="#arg-weighting"></a></dt>
@@ -270,16 +517,34 @@ within level-local families only).</p></dd>
 records it; FALSE: strict errors instead.</p></dd>
 
 
-<dt id="arg-palette-plots-tables-summary-plot-type-table-type-outdir">palette, plots, tables, summary, plot_type, table_type, outdir<a class="anchor" aria-label="anchor" href="#arg-palette-plots-tables-summary-plot-type-table-type-outdir"></a></dt>
+<dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
+<dd><p>Colour palette for every figure the report draws. One of
+the <span class="pkg">viridisLite</span> palettes - <code>"viridis"</code> (default; the
+colour-blind-safe standard), <code>"magma"</code>, <code>"plasma"</code>,
+<code>"inferno"</code>, <code>"cividis"</code> (designed for deuteranopia),
+<code>"mako"</code>, <code>"rocket"</code>, or <code>"turbo"</code> (vivid, not
+colour-blind-safe - avoid for publication). All are perceptually
+uniform and print safely in greyscale except <code>"turbo"</code>. If
+<span class="pkg">viridisLite</span> is not installed, any value falls back to base R's
+<code>hcl.colors(..., "viridis")</code>, so the figures always draw. The
+per-system accent colours of the overview panels come from a separate
+fixed scheme and are not affected.</p></dd>
+
+
+<dt id="arg-plots-tables-summary-plot-type-table-type-outdir">plots, tables, summary, plot_type, table_type, outdir<a class="anchor" aria-label="anchor" href="#arg-plots-tables-summary-plot-type-table-type-outdir"></a></dt>
 <dd><p>output
 styling for <code>dmsa_report</code>.</p></dd>
 
 
 <dt id="arg-gene-models">gene_models<a class="anchor" aria-label="anchor" href="#arg-gene-models"></a></dt>
-<dd><p>Draw real exon/intron structure under the probes in each
-locus panel. <code>TRUE</code> fetches each gene's model from Ensembl, which
-makes network calls, so it is off by default; you may also pass a table
-built once with <code><a href="dmsa_gene_model.html">dmsa_gene_model</a></code> and reused for every gene.</p></dd>
+<dd><p>Draw real exon/intron structure (with the TSS) under
+the probes in each locus panel. The default <code>"auto"</code> fetches the
+model from Ensembl for NAMED genes only - a handful of small requests,
+announced in the report log - and degrades to the bare coordinate axis
+with a message when offline. <code>TRUE</code> forces the fetch,
+<code>FALSE</code> never goes to the network, and a table built once with
+<code><a href="dmsa_gene_model.html">dmsa_gene_model</a></code> can be passed to stay offline with the
+exons still drawn.</p></dd>
 
 
 <dt id="arg-progress">progress<a class="anchor" aria-label="anchor" href="#arg-progress"></a></dt>
@@ -291,13 +556,118 @@ a piped log unreadable, so it is off under <code>Rscript</code> and in tests.</p
 <dt id="arg-beep">beep<a class="anchor" aria-label="anchor" href="#arg-beep"></a></dt>
 <dd><p>Sound a completion signal when <code><a href="dmsa_report.html">dmsa_report()</a></code> finishes.
 <code>TRUE</code> uses <span class="pkg">beepr</span> sound 8; a number picks another sound;
-<code>FALSE</code> is silent. Defaults to <code><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive()</a></code>, so a run never
-makes noise during <code>R CMD check</code> or a testthat run. <span class="pkg">beepr</span> is a
-Suggests: without it this is silently a no-op.</p></dd>
+<code>FALSE</code> (the default) is silent. <span class="pkg">beepr</span> is a Suggests: without
+it this is silently a no-op.</p></dd>
 
 
 <dt id="arg-autofix">autofix<a class="anchor" aria-label="anchor" href="#arg-autofix"></a></dt>
 <dd><p>TRUE: the test drive corrects what is safely correctable and</p></dd>
+
+
+<dt id="arg-mod-shuffles">mod_shuffles<a class="anchor" aria-label="anchor" href="#arg-mod-shuffles"></a></dt>
+<dd><p>Number of shuffled moderators each unit of a moderated
+report is compared with (default 999); <code>FALSE</code> or <code>0</code> turns the
+comparison off. The p values that name a unit ask whether its interaction
+is larger than chance. <code>p_shuffled</code> asks whether it is larger than
+the interaction the same unit gives when the moderator is dealt out again
+among the participants, with its own distribution kept, blocks moved
+whole and, with two moderators, each person's pair kept together. It is
+an addition: it names nothing, is not corrected for the number of units,
+and changes no other column. Computed for
+<code>frame_role = "predictor"</code>; the breakpoint form uses at most 199.</p></dd>
+
+
+<dt id="arg-random-sets">random_sets<a class="anchor" aria-label="anchor" href="#arg-random-sets"></a></dt>
+<dd><p>Number of random gene sets each system and module is
+compared with in <code><a href="dmsa_report.html">dmsa_report</a></code> (default 2000);
+<code>FALSE</code> or <code>0</code> turns the comparison off. The permutation p
+values of the report ask whether a unit is associated with the outcome
+at all; the comparison asks whether it is associated more than a random
+set of reference genes of the same size, in two ways. <code>p_random</code>
+reads the direction-aligned score (a shift along the direction calls);
+<code>p_random_diffuse</code> reads the non-directional score of the diffuse
+lens (association whichever way each probe points; upper tail);
+<code>p_random_any</code> is one comparison over both, on the same random
+sets, so that asking two questions does not double the chance of a low
+value. The random sets are drawn from
+every gene of the reference that carries a weighted direction call on a
+measured CpG, also when <code>systems</code> selects only some systems. A named
+unit with <code>p_random_any</code> below <code>alpha</code> is labeled
+<code>"high"</code> confidence, the other named units
+<code>"moderate-to-low"</code>; no unit is removed, and the existing p values
+and the naming rule do not change. The grade is advisory: a named unit
+graded <code>"moderate-to-low"</code> remains a plausible finding, and which
+units to carry forward is the analyst's decision. The values say how far
+a unit stands out among the reference genes: a relative comparison, not
+a calibrated significance test, and not adjusted for the number of
+units. A reference with fewer than 50 genes has no usable background,
+and the values are then <code>NA</code>.</p></dd>
+
+
+<dt id="arg-id-time">id, time<a class="anchor" aria-label="anchor" href="#arg-id-time"></a></dt>
+<dd><p>Two-time change (0.99.36). With long data, one row per
+person and time, <code>id</code> names the person column and <code>time</code> the
+column holding the two times (the earlier value is the first time).
+Giving them declares a change frame, which then needs <code>change</code> and
+<code>exposure_timing</code>.</p></dd>
+
+
+<dt id="arg-change">change<a class="anchor" aria-label="anchor" href="#arg-change"></a></dt>
+<dd><p>The question a change frame answers; there is no default.
+<code>"change"</code>: did methylation change, and, with <code>predictors</code>,
+does the change depend on an exposure (the per-CpG model is
+after minus before on the exposure and the covariates). Both times are
+put on one stacked scale per CpG first, so a shift common to everyone
+stays a shift; a covariate that differs between the two times enters as
+its change. With no exposure the null flips the sign of each person's
+change (a whole couple's when <code>blocks</code> names couples); with a
+between-person exposure it exchanges whole couples; with a two-level
+exposure that every couple of two holds one of each (a fixed role, such
+as mother and father) the test is the mean of each couple's
+focal-minus-reference change, and couples with one partner are left out
+of it and counted. <code>"change_given_baseline"</code>: among people with
+the same first-time methylation, does the second time differ by the
+exposure? Each CpG is adjusted for its own first-time value (ANCOVA per
+CpG); the null keeps each CpG's own reduced model under one shared
+rearrangement. With a fixed role it compares partners who started at the
+same value. With <code>exposure_timing = "randomized"</code> this equals
+constrained longitudinal analysis (cLDA) on the complete pairs; the frame
+counts people with only the second time, whom cLDA would add. With
+<code>"before_first_time"</code> a warning says that adjusting for a baseline
+the exposure may already have shaped asks about a direct-like part.
+<code>"change_predicts"</code>: does the change predict a later outcome
+(<code>outcomes</code>, read from the second time's row)? Whole couples are
+exchanged.</p></dd>
+
+
+<dt id="arg-exposure-timing">exposure_timing<a class="anchor" aria-label="anchor" href="#arg-exposure-timing"></a></dt>
+<dd><p>When the exposure was in place, relative to the
+first time: <code>"before_first_time"</code>, <code>"after_first_time"</code> or
+<code>"randomized"</code>. Required in a change frame.</p></dd>
+
+
+<dt id="arg-batch">batch<a class="anchor" aria-label="anchor" href="#arg-batch"></a></dt>
+<dd><p>The chip column of a change frame, one chip per array.
+Each chip, a nominal category, gets its own random shift; a person's
+change carries the shift of the second-time chip minus that of the
+first-time chip, and a couple's difference the focal partner's minus the
+reference partner's. Fitted as generalized least squares with
+\(V = I + \gamma AA'\) (A the row-by-chip incidence), which is the
+stacked model with the person fixed and the chip random; \(\gamma\)
+by REML once per tested family, pooled over its CpGs (each with its own
+residual variance). Arrays on chips that hold both times
+feed a run-effect check, reported for every named unit (a flag, not a
+correction), and a two-level exposure or role gets a chip-balance
+table.</p></dd>
+
+
+<dt id="arg-baseline-adjust">baseline_adjust<a class="anchor" aria-label="anchor" href="#arg-baseline-adjust"></a></dt>
+<dd><p>For <code>change = "change_predicts"</code> only:
+<code>TRUE</code> adjusts each CpG's change for its own first-time value, which
+asks whether the change predicts the outcome among people who started at
+the same value. Default <code>FALSE</code>: with measurement error, the
+adjusted version can show an association when only the first-time level
+predicts the outcome (Cain et al. 1992; Sorjonen et al. 2019).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -318,19 +688,21 @@ Suggests: without it this is silently a no-op.</p></dd>
 <span class="r-in"><span>                cID <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">30</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">sig</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">out1</span>, <span class="va">map</span><span class="op">$</span><span class="va">best_direction</span> <span class="op">*</span> <span class="op">(</span><span class="va">map</span><span class="op">$</span><span class="va">gene</span> <span class="op">==</span> <span class="st">"G1"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">[</span><span class="va">map</span><span class="op">$</span><span class="va">column</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">60</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span><span class="op">)</span>, <span class="fl">60</span><span class="op">)</span> <span class="op">+</span> <span class="va">sig</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">dmsa_frame</span><span class="op">(</span><span class="va">d</span>, map <span class="op">=</span> <span class="va">map</span>, outcome <span class="op">=</span> <span class="st">"out1"</span>, covariates <span class="op">=</span> <span class="st">"cov1"</span>,</span></span>
-<span class="r-in"><span>           random_effects <span class="op">=</span> <span class="st">"cID"</span>, B <span class="op">=</span> <span class="fl">99</span>, outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"dmsa_ex"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">dmsa_frame</span><span class="op">(</span><span class="va">d</span>, map <span class="op">=</span> <span class="va">map</span>, outcomes <span class="op">=</span> <span class="st">"out1"</span>, covariates <span class="op">=</span> <span class="st">"cov1"</span>,</span></span>
+<span class="r-in"><span>           blocks <span class="op">=</span> <span class="st">"cID"</span>, B <span class="op">=</span> <span class="fl">99</span>, outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"dmsa_ex"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> DMSA frame - 60 rows, 9 mapped probes, 1 system(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   levels:    system &gt; gene &gt; probe </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   families:  Sim system (3 genes, 9 probes) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcome(s): out1  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   model:     gaussian linear | outcome enters as a PREDICTOR of methylation  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fits:      main   methylation ~ out1 + covariates</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sets:     Project Alpha 2026c (module-audited)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   module evidence: 9 High, 0 Moderate</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   polarity: 874 signed, 360 off-axis (curated 112, database 191, literature 228, heuristic 676, none 27)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     190 row(s) need a decision - dmsa_polarity_review()</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   map:      cpg_map = confidence (maps agree) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   polarity unresolved: Sim system 3 of 3 testable gene(s) (G1, G2, G3) - these genes are weighted 0 in the system score (never assumed +1); the gene level is unaffected</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   map:      cpg_map = full (maps agree) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   engine:    combined (flat + reliability fused per lens; joint-null maxT) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   inference: B = 99 | maxT within level-local families | blocks: cID (~2^108 permutations)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pilot:     B = 49 in 0.1s -&gt; ETA ~0 min for the full report</span>
